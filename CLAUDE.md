@@ -47,7 +47,8 @@ src/girdi/            klavye-fare
 src/sim/              hareket, çarpışma, teneffüs akışı
 src/oyunlar/          misket.js, mac.js, saklambac.js, hoca-geliyor.js
 src/bot/              her oyun için bot kararı
-src/gorsel/           mekan/, karakter/, kamera, ışık
+src/gorsel/           mekan/, karakter/, kamera, ışık, grafik.js (son işlem zinciri)
+varlik/               dokular ve karakter verisi, KAYNAKLAR.md (hepsi CC0 ya da kendi üretimimiz)
 src/arayuz/           ekran yazıları, özet
 src/ses/              sesler
 test/                 sim ve oyun kuralı testleri (node --test)
@@ -112,6 +113,8 @@ performans ve saygı çizgisi için bakıp rapor verir.
     Ek: `dur=FAZ`, `ebe=ID`, `yaw`, `pitch`, `x`, `z`, `tohum`
   - Tek model: `/onizleme.html?m=mekan/cami.js&f=camiYap&k=0,2,-11&b=0,2,-20`
 - Gerçek tuşlarla oynat, görüntü ve FPS al (ekran kartıyla, hızlı): `node araclar/oyna.js senaryo.mjs cikti/`
+  - `SURE=60` süre sınırı (sn). Bu araç Edge'i görünmez açar, kullanıcının ekranını meşgul etmez.
+- Karakter verisini yeniden üret: `araclar/karakter-*.mjs` (ayrıntı `varlik/karakter/KAYNAK.md`)
 - Tarayıcı konsolunda `oyun` nesnesi durumu verir (`oyun.w`).
 
 ## GitHub
@@ -121,4 +124,6 @@ Herkese açık depoya kişisel bilgi ve CC0 olmayan dosya koyma. Başlarken `git
 ## Bilinmesi gerekenler
 - Ölçü değişikliği sadece `src/sim/harita.js` içinde yapılır; görseller ve botlar oradan okur.
 - Oyunların `kur` sırasında eklediği olaylar arayüze ulaşmaz; başlangıç duyurusu `mod` olayından yapılır.
-- Kullanıcı makinesinde tümleşik AMD ekran kartı var; `ana.js` yavaşlayınca çözünürlüğü kendisi düşürür.
+- Görüntü kalitesi karta göre seçilir (NVIDIA yüksek, AMD orta); menüden ya da `?kalite=dusuk|orta|yuksek` ile değişir.
+- Çocuk nesnesinde `y` zıplama yüksekliğidir, başka bir şey için kullanma.
+- Botu gerçek zamanlı oynatırken `dt` için gerçek kare süresini ver; sabit 1/60 yüksek FPS'te botu hızlandırır.
