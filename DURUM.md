@@ -2,10 +2,10 @@
 
 Son güncelleme: 2026-12-31
 
-**Şu an:** Dört oyun oynanıyor (misket, maç, saklambaç, Hoca Geliyor!). Yeni görüntü, iskeletli karakterler ve yeni sesler bağlı. Denetçi agent baştan sona oynuyor.
+**Şu an:** Dört oyun oynanıyor (misket, maç, saklambaç, Hoca Geliyor!). Yeni görüntü, iskeletli karakterler ve yeni sesler bağlı. Denetçi agent oynadı, 30 bulgudan oyun ve arayüz tarafındakiler düzeltildi.
 
 ## Sıradaki iş
-- [ ] Denetçinin bulgularını düzelt
+- [ ] Karakter kusurları (agent çalışıyor, `src/gorsel/karakter/`): yelek askısı, çömelince omuz, kaymadan kalkış, ayak kayması
 - [ ] Kullanıcı oynasın: his, zorluk ve sesler hakkında görüşünü al
 - [ ] Aşama 8: online 2-4 kişi (ayrıca planlanacak)
 
@@ -26,7 +26,9 @@ Son güncelleme: 2026-12-31
 - Sesleri dinlesin: ölçüldü ama bir insan kulağıyla dinlenmedi
 
 ## Yarım kalan / bilinen hatalar
-- Bot maçlarında tartışma, duvar ve penaltı seyrek çıkıyor.
+- Bot maçlarında tartışma ve penaltı seyrek; topu duvardan ancak oyuncu aşırıyor.
+- Fare kilidi otomatik denenemedi, elle bakılmalı: Esc sonrası ilk tık fareyi yakalar, şut sayılmaz.
+- Köşede kamera dikleşiyor (kabul edildi).
 - Bazı çocuklarda koşarken hafif ayak kayması var (id 0 deparda en belirgin).
 
 ## Günlük
@@ -34,3 +36,4 @@ Son güncelleme: 2026-12-31
 - 2026-12-30: GitHub deposu açıldı, 0-6. aşamalar yapıldı.
 - 2026-12-30: Depo herkese açıldı. Kullanıcı kaliteyi ve mekanikleri yetersiz buldu; mekanikler baştan yazıldı, `araclar/oyna.js` eklendi.
 - 2026-12-31: Yeni görüntü, karakterler, sesler, Hoca Geliyor!, köşe kamerası, şut izi, izleyici kamerası, ayarlar ve "Hemen oyna" eklendi.
+- 2026-12-31: Denetçi bulguları düzeltildi: sobe ve cami açıkları, sahaya giren çocuklar, 60 Hz üstünde akıcı hareket, maç kamerası, tartışma çubuğu, miskette hızlandırma, elde misket ve meybuz. Dört oyun gerçek zamanlı bitirildi, konsol temiz.

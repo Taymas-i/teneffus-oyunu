@@ -2,7 +2,7 @@ import { bosGirdi } from '../sozlesme.js';
 import { fizik, disarda, atisTopu, cizgiHizi, SURTUNME, CIZGI, ATIS_R } from '../oyunlar/misket.js';
 import { NOKTA } from '../sim/harita.js';
 const M = NOKTA.misket;
-export const USTALIK = [0.06, 0.07, 0.045, 0.1]; // el titremesi (radyan)
+export const USTALIK = [0.06, 0.065, 0.055, 0.075]; // el titremesi (radyan)
 
 /** Göz kararı: birkaç atışı kafasında dener, en iyisini seçip titreyen elle atar. */
 export function misketBot(d, id, b, r, dt) {
