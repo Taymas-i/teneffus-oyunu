@@ -29,7 +29,7 @@ export function arayuzKur(kok) {
   a.temizle = () => { for (const b of balonlar.values()) b.e.remove(); balonlar.clear(); goster(el.duy, false); duySure = 0; };
   a.guncelle = (dt, w, ben, cocuklar, izdus, istem, ek) => {
     goster(el.ic, w.mod !== 'ozet' && ek.basladi); const o = w.oyun, k = Math.max(0, w.kalan), dk = `${Math.floor(k / 60)}:${String(Math.floor(k % 60)).padStart(2, '0')}`;
-    yaz(el.saat, w.mod === 'cagri' ? 'Derse!' : dk); el.saatK.classList.toggle('az', k < 60); if (duySure > 0 && (duySure -= dt) <= 0) goster(el.duy, false);
+    yaz(el.saat, w.mod === 'cagri' ? 'Derse!' : dk); el.saatK.classList.toggle('az', k < 60); if (duySure > 0 && !a.ekranAcik && (duySure -= dt) <= 0) goster(el.duy, false);
     goster(el.istem, !!istem && !a.ekranAcik); if (istem) yaz(el.istem, `<kbd>E</kbd> ${istem}`);
     const sk = o?.ad === 'saklambac' ? o : null, mk = o?.ad === 'misket' ? o : null, mc = o?.ad === 'mac' ? o : null, ebe = sk && sk.ebe === ben;
     yaz(el.yardim, YARDIM[sk ? (ebe ? 'ebe' : 'sakli') : mk ? (mk.faz === 'cizgi' ? 'cizgi' : 'misket') : mc ? (mc.sahip === ben || mc.sahip === (ben ^ 1) ? 'hucum' : 'savunma') : 'serbest']); goster(el.skor, !!o);

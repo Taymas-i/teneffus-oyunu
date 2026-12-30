@@ -58,7 +58,7 @@ export function teneffusAdim(w, girdi, dt) {
   if (w.mod === 'oyun') {
     const O = OYUNLAR[w.oyunAd], g = [0, 1, 2, 3].map(i => i === w.insan ? girdi : O.bot(w.oyun, i, w.botBellek[i], w.r, dt));
     w.oyun.olaylar.length = 0; O.m.adim(w.oyun, g, dt); for (const e of w.oyun.olaylar) w.olaylar.push(e);
-    if (w.kalan <= 0 && w.oyunAd === 'mac' ) mac.hocaCagir(w.oyun);
+    if (w.kalan <= 0) O.m.hocaCagir(w.oyun);
     if (O.m.bittiMi(w.oyun)) oyunBitir(w, false);
   } else if (w.mod === 'serbest' || w.mod === 'cagri') {
     let g = girdi; if (ben.poz === 'otur' || ben.poz === 'el') { if (Math.hypot(g.yonX, g.yonZ) > .2) ben.poz = 'normal'; }

@@ -15,7 +15,7 @@ export const titreme = d => { const k = d.titre, t = d.sure; return k * (Math.si
 export function kur(n = 4, tohum = 1) {
   const r = rastgele(tohum), misketler = []; let no = 0;
   for (const [m, adet] of [[0, 1], [0.24, 5], [0.52, 10]]) { const f = r() * 6.28; for (let i = 0; i < adet; i++) { const a = f + i / adet * 6.283; misketler.push({ no: no++, desen: Math.floor(r() * 6), x: M.x + Math.sin(a) * m, z: M.z + Math.cos(a) * m, vx: 0, vz: 0, r: R }); } }
-  const d = { ad: 'misket', r, n, cocuklar: [], misketler, bas: null, olaylar: [], sure: 0, faz: 'cizgi', fazSure: 0, guc: 0, yukari: true, basili: false, bekle: 1, sira: 0, siralar: [], siraNo: 0, atis: Array(n).fill(0), puan: Array(n).fill(0), aci: [], seri: 0, serbest: false, nefes: 1, titre: 0, cizgi: Array.from({ length: n }, (_, i) => ({ basili: false, serbest: false, guc: 0, yukari: true, atti: false, top: null })) };
+  const d = { ad: 'misket', r, n, cocuklar: [], misketler, bas: null, olaylar: [], sure: 0, faz: 'cizgi', fazSure: 0, guc: 0, yukari: true, basili: false, bekle: 1, sira: 0, siralar: [], siraNo: 0, atis: Array(n).fill(0), puan: Array(n).fill(0), aci: [], seri: 0, sinir: TUR_SINIR, serbest: false, nefes: 1, titre: 0, cizgi: Array.from({ length: n }, (_, i) => ({ basili: false, serbest: false, guc: 0, yukari: true, atti: false, top: null })) };
   for (let i = 0; i < n; i++) { d.aci[i] = i * 6.283 / n + Math.PI - 0.3; const c = yeniCocuk(i, M.x + (i - (n - 1) / 2) * .5, CIZGI.atisZ - .25); c.poz = 'nisan'; c.hx = c.x; c.hz = c.z; d.cocuklar.push(c); }
   return d;
 }
@@ -73,8 +73,8 @@ export function adim(d, girdiler, dt) {
       d.kazandi = cikan.length; d.faz = 'ara'; d.fazSure = 0; c.poz = cikan.length && !d.icerde ? 'sevin' : 'uzul'; d.olaylar.push({ tur: cikan.length ? 'misketAldi' : 'iska', kim: s, adet: cikan.length }); if (d.icerde) d.olaylar.push({ tur: 'icerde', kim: s }); }
   } else if (d.faz === 'ara' && d.fazSure > (d.icerde ? 2 : 1.3)) {
     c.poz = 'normal'; d.bas = null; d.seri = d.kazandi && !d.icerde ? d.seri + 1 : 0;
-    if (!d.misketler.length || d.atis.every(a => a >= TUR_SINIR)) { d.faz = 'bitti'; d.fazSure = 0; const en = Math.max(...d.puan); d.cocuklar.forEach((k, i) => { k.poz = d.puan[i] === en ? 'sevin' : 'normal'; }); d.olaylar.push({ tur: 'bitti' }); }
-    else { if (!d.seri || d.seri >= UST_USTE || d.atis[d.sira] >= TUR_SINIR) { d.seri = 0; do { d.siraNo = (d.siraNo + 1) % d.n; d.sira = d.siralar[d.siraNo]; } while (d.atis[d.sira] >= TUR_SINIR); } else d.olaylar.push({ tur: 'tekrar', kim: d.sira }); nisanaGec(d); }
+    if (!d.misketler.length || d.atis.every(a => a >= d.sinir)) { d.faz = 'bitti'; d.fazSure = 0; const en = Math.max(...d.puan); d.cocuklar.forEach((k, i) => { k.poz = d.puan[i] === en ? 'sevin' : 'normal'; }); d.olaylar.push({ tur: 'bitti' }); }
+    else { if (!d.seri || d.seri >= UST_USTE || d.atis[d.sira] >= d.sinir) { d.seri = 0; do { d.siraNo = (d.siraNo + 1) % d.n; d.sira = d.siralar[d.siraNo]; } while (d.atis[d.sira] >= d.sinir); } else d.olaylar.push({ tur: 'tekrar', kim: d.sira }); nisanaGec(d); }
   }
   yerles(d); yuru(d, dt);
 }
@@ -91,5 +91,7 @@ function cizgiAdim(d, girdiler, dt) {
   if (toplar.length) { const h = fizik(toplar, dt, tik(d)); d.cizgiToplar = toplar; if (!h && toplar.length === d.n) { d.durdu = (d.durdu || 0) + dt; if (!d.siralar.length) { d.siralar = d.cizgi.map((q, i) => ({ i, u: Math.abs(q.top.z - CIZGI.z) })).sort((a, b) => a.u - b.u).map(o => o.i); d.sira = d.siralar[0]; d.cocuklar[d.sira].poz = 'sevin'; d.olaylar.push({ tur: 'baslayan', kim: d.sira, siralar: [...d.siralar] }); }
     if (d.durdu > 2) { d.cizgiToplar = null; d.cocuklar.forEach(c => { c.poz = 'normal'; }); nisanaGec(d); yerles(d); } } }
 }
+/** Teneffüs bitti: herkesin atış sayısı eşitlenir, sonra oyun biter */
+export function hocaCagir(d) { if (d.hocaCagirdi || d.faz === 'bitti') return; d.hocaCagirdi = true; d.sinir = Math.min(TUR_SINIR, Math.max(1, ...d.atis)); d.olaylar.push({ tur: 'sonAtis' }); }
 export const bittiMi = d => d.faz === 'bitti' && d.fazSure > 2.5;
 export function sonuc(d) { const sira = d.puan.map((_, i) => i).sort((a, b) => d.puan[b] - d.puan[a]); return { sira, puan: { ...d.puan }, baslik: 'Misket', birim: 'misket' }; }

@@ -47,7 +47,7 @@ export function yakinArkadas(d, id) {
 export function adim(d, girdiler, dt) {
   d.sure += dt; d.fazSure += dt; d.soguk = Math.max(0, d.soguk - dt); const e = d.cocuklar[d.ebe];
   if (d.faz === 'bitti') return;
-  if (d.faz === 'turSonu') { d.cocuklar.forEach(c => { c.vx *= .8; c.vz *= .8; }); if (d.fazSure > 4) { if (++d.tur < d.ebeler.length) turKur(d); else { d.faz = 'bitti'; d.fazSure = 0; d.olaylar.push({ tur: 'bitti' }); } } return; }
+  if (d.faz === 'turSonu') { d.cocuklar.forEach(c => { c.vx *= .8; c.vz *= .8; }); if (d.fazSure > 4) { if (++d.tur < d.ebeler.length && !d.hocaCagirdi) turKur(d); else { d.faz = 'bitti'; d.fazSure = 0; d.olaylar.push({ tur: 'bitti' }); } } return; }
   if (d.faz === 'patladi' && d.fazSure > 2.4) { sayimBasla(d, SAY_TEKRAR); d.saskin = d.saskin.filter(s => !s.goruldu); }
   if (d.faz === 'say') {
     const o = Math.ceil(d.say); d.say -= dt; if (Math.ceil(d.say) !== o && d.say > 0) d.olaylar.push({ tur: 'say', sayi: Math.ceil(d.say) });
@@ -110,5 +110,7 @@ function bagir(d, g) {
   d.patlama++; d.seriPatlama++; let kazanan = -1; if (h.tur === 'saskin') { const s = d.saskin[h.no]; s.goruldu = true; kazanan = s.birakan; } else if (d.durum[h.id]) kazanan = h.id;
   if (kazanan >= 0) d.puan[kazanan] += 1; d.faz = 'patladi'; d.fazSure = 0; d.kovala = null; d.olaylar.push({ tur: 'patladi', isim, gercek: h.tur === 'saskin' ? null : h.id, kazanan, x: h.x, z: h.z });
 }
+/** Teneffüs bitti: bu tur son tur, en çok 30 sn sürer */
+export function hocaCagir(d) { if (d.hocaCagirdi || d.faz === 'bitti') return; d.hocaCagirdi = true; d.kalan = Math.min(d.kalan, 30); d.olaylar.push({ tur: 'sonTur' }); }
 export const bittiMi = d => d.faz === 'bitti' && d.fazSure > 0.5;
 export function sonuc(d) { return { sira: d.puan.map((_, i) => i).sort((a, b) => d.puan[b] - d.puan[a]), puan: { ...d.puan }, baslik: 'Saklambaç', birim: 'puan' }; }

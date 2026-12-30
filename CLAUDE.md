@@ -55,7 +55,7 @@ test/                 sim ve oyun kuralı testleri (node --test)
 
 ### Değişmez kurallar
 - `sim`, `oyunlar`, `bot` Three.js ve DOM kullanmaz. Online'ı mümkün kılan budur.
-- Her çocuk aynı girdiyle yönetilir: `{yonX, yonZ, bakis, kos, comel, eylem, ikincil, etkilesim, isim}`
+- Her çocuk aynı girdiyle yönetilir: `{yonX, yonZ, bakis, kos, comel, eylem, ikincil, etkilesim, otur, isim}`
 - Sim sabit adımla çalışır (saniyede 60). Rastgelelik tohumlu üreteçten gelir.
 - Her oyun aynı arayüzü verir: `kur(oyuncular, tohum)`, `adim(durum, girdiler, dt)`,
   `bittiMi(durum)`, `sonuc(durum)`
@@ -111,11 +111,12 @@ performans ve saygı çizgisi için bakıp rapor verir.
   - `dene` = ders, misket, mac, saklambac veya serbest; `sn` kadar botla ileri sarar.
     Ek: `dur=FAZ`, `ebe=ID`, `yaw`, `pitch`, `x`, `z`, `tohum`
   - Tek model: `/onizleme.html?m=mekan/cami.js&f=camiYap&k=0,2,-11&b=0,2,-20`
+- Gerçek tuşlarla oynat, görüntü ve FPS al (ekran kartıyla, hızlı): `node araclar/oyna.js senaryo.mjs cikti/`
 - Tarayıcı konsolunda `oyun` nesnesi durumu verir (`oyun.w`).
 
 ## GitHub
-Özel depo: https://github.com/Taymas-i/teneffus-oyunu. Çalışma dalı `ilk-surum`.
-Başlarken `git pull`, bitirirken commit + push. Kod ile OneDrive kopyası uyuşmazsa GitHub'a güven.
+Herkese açık depo: https://github.com/Taymas-i/teneffus-oyunu. Çalışma dalı `ilk-surum`.
+Herkese açık depoya kişisel bilgi ve CC0 olmayan dosya koyma. Başlarken `git pull`, bitirirken commit + push. Kod ile OneDrive kopyası uyuşmazsa GitHub'a güven.
 
 ## Bilinmesi gerekenler
 - Ölçü değişikliği sadece `src/sim/harita.js` içinde yapılır; görseller ve botlar oradan okur.

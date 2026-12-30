@@ -25,20 +25,25 @@ Menüden mini oyun seçmek yerine avluda yürüyerek katılmak, duygunun yarıs�
 
 ## 3. Oyunlar
 ### Misket [K] (iç avlu, 1-4 kişi)
-- Taş zeminde tebeşirle çizilmiş daire. Herkes ortaya misket koyar.
-- Çömelip nişan alırsın, basılı tutup gücü ayarlarsın, bırakınca atarsın.
-- Daireden çıkardığın misket senin olur. Çıkarırsan bir daha atarsın.
+- Taş zeminde tebeşirle çizilmiş daire, ortada 16 misket.
+- Önce herkes çizgiye atar. En yakın duran başlar.
+- Çömelip nişan alırsın, basılı tutup gücü ayarlarsın, bırakınca atarsın. En çok 9 atış.
+- El titrer. Nefes tutunca durulur, ama nefes sınırlıdır.
+- Havadan atış öndeki misketlerin üstünden geçer. Atışa ileri ya da geri dönüş verilebilir.
+- Daireden çıkardığın misket senin olur. Çıkarırsan bir daha atarsın (üst üste en çok 2).
+- Baş misketin dairede kalırsa bir misketi geri koyarsın.
 - Ortada misket kalmayınca biter. En çok toplayan kazanır.
-- Kazandığın misketler kesende birikir: kedi gözü, sütlü, bilye demir.
 
 ### Taş kale maç [K] (dış avlu, 2'ye 2)
-- Kaleler ikişer taş. Üst direk yok.
-- Şut, pas, koşu. Plastik top hafif, havada süzülür.
+- Kaleler ikişer taş. Üst direk yok. 120 saniye ya da 5 gol.
+- Top ayağa yapışık değildir: dokunarak sürülür. Depar atınca açılır ve kaptırılabilir.
+- Şut (falso ve aşırtma), yönlü pas, çalım, ayak uzatma, kayarak müdahale, kalede uzanma.
+- Depar nefesle sınırlıdır. Yön değiştirmek ve durmak zaman alır.
 - Mahalle kuralları:
   - 3 korner 1 penaltı
   - Top taşın üstünden geçerse "gol!" / "değil!" tartışması. Kısa bir tuş yarışı karar verir.
   - Top duvarı aşarsa atan alır
-  - Hoca çağırınca: "son golü atan kazanır"
+  - Süre berabere biterse, ya da hoca çağırdığında fark 2 ve altındaysa: "son golü atan kazanır"
 - Bakkalın camına veya dedenin bankına top gelirse tepki verirler.
 
 ### Hoca Geliyor! [Ö] (cami içi, 1-4 kişi)
@@ -64,7 +69,8 @@ denir ve ebe baştan sayar. Yani mesele görünmemek değil, **tanınmamak**.
   bunlar söylemez.
 - Saklanan uzun süre kıpırdamazsa kıkırdamaya başlar. Tuşla tutabilir, ama nefesi sınırlıdır.
 - Üst üste 2 patlatma olursa ebe bir ipucu alır, tur uzayıp sıkmaz.
-- Puan: sobelemek, sobelenmeden kurtulmak ve ebeye yanlış isim söyletmek puan verir.
+- Saklanan, ebenin onu ne kadar tanıdığını ekrandaki göstergeden görür.
+- Puan: sobelemek 1, sobelenmeden kurtulmak 2. Ebeye yanlış isim söyletmek de puan verir.
 - İsim etiketi hiçbir ekranda görünmez. Bu, ileride online için de geçerli.
 - Botlar: ebe bot sadece gördüğü ipuçlarıyla tahmin eder, gerçek kimliği okumaz.
 
@@ -128,15 +134,17 @@ Tek ve bütün bir model. Arkadan kamera olduğu için içeriden de gezilecek ay
 ## 8. Kontroller [Ö]
 | Tuş | İş |
 |---|---|
-| WASD | Yürü |
-| Fare | Kamera ve nişan |
-| Sol tık / Space | Ana eylem (şut, misket atışı): basılı tut, bırak |
-| Sağ tık / F | Pas; saklambaçta terliğini şaşırtma olarak bırak |
-| Shift | Koş |
-| E | Katıl, otur, su iç, kılık değiştir, sobele |
+| WASD, Fare | Yürü; kamera ve nişan |
+| Shift | Koş. Misket nişanında ve saklanırken: nefes tut |
+| Space | Serbest gezerken zıpla |
+| E | Katıl, konuş, su iç. Saklambaç: kılık değiştir |
+| X | Otur, kalk |
+| Sol tık | Şut, misket atışı: basılı tut, bırak |
+| Sağ tık | Pas. Misket: havadan at. Saklambaç: şaşırtma bırak |
+| A D (şutta) | Falso |
+| C | Çömel. Top sendeyken çalım, şutta aşırtma |
+| E (topsuz) | Ayak uzat; koşarken kay; kendi kalende uzan |
 | 1 2 3 | Ebeyken karşındakinin ismini bağır |
-| C / Ctrl | Çömel |
-| Shift (dururken) | Saklanırken nefesini tut, kıkırdama |
 
 Oyun kolu sonradan eklenebilir.
 
