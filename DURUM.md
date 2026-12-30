@@ -2,34 +2,31 @@
 
 Son güncelleme: 2026-12-30
 
-**Şu an:** Planlama bitti sayılır, kod yok. Aşama 0 başlamadı.
+**Şu an:** İlk sürüm oynanıyor: misket, taş kale maç, saklambaç, teneffüs akışı. Denetçi oynuyor.
 
 ## Sıradaki iş
-Kullanıcı onay verince Aşama 0 (iskelet):
-- [ ] Three.js dosyalarını `lib/` içine koy (indirmeden önce kullanıcıya sor)
-- [ ] `sunucu.js`, `index.html`
-- [ ] `src/sozlesme.js`: girdi biçimi, oyun arayüzü, mekân ölçüleri
-- [ ] Sabit adımlı döngü, boş zemin, yürüyen kutu
-- [ ] İlk sim testi
+- [ ] Denetçi raporundaki hataları düzelt
+- [ ] Kullanıcı oynasın, his ve zorluk hakkında görüşünü al
+- [ ] Aşama 7: Hoca Geliyor! (cami içi)
 
 ## Aşamalar
-- [ ] 0 İskelet
-- [ ] 1 Mekân, karakter, kamera
-- [ ] 2 Botlar ve hoca
-- [ ] 3 Misket
-- [ ] 4 Taş kale maç
-- [ ] 5 Saklambaç
-- [ ] 6 Teneffüs akışı ve ses
+- [x] 0 İskelet
+- [x] 1 Mekân, karakter, kamera
+- [x] 2 Botlar ve hoca
+- [x] 3 Misket
+- [x] 4 Taş kale maç
+- [x] 5 Saklambaç (Çanak Çömlek Patladı)
+- [x] 6 Teneffüs akışı ve ses
 - [ ] 7 Diğer oyunlar
 - [ ] 8 Online
 
 ## Kullanıcıdan beklenenler
-- Dönem: 90'lar, 2000'ler veya 2010'lar? Cevap gelene kadar 2000'lerin başı varsayılır.
+- Dönem: şimdilik 2000'lerin başı varsayıldı
 - Kendi camisinden anılar: avlu, ağaç, çeşme, hoca, oyunlar, laflar
-- Saklambaçtaki "Çanak Çömlek Patladı" fikrine onay
 
 ## Yarım kalan / bilinen hatalar
-Yok.
+Denetçi raporu bekleniyor.
 
 ## Günlük
 - 2026-12-30: Tasarım planı, saklambaç fikri, çalışma düzeni ve agent planı yazıldı.
+- 2026-12-30: GitHub deposu açıldı, 0-6. aşamalar yapıldı.

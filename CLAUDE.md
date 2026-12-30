@@ -65,7 +65,8 @@ test/                 sim ve oyun kuralı testleri (node --test)
 - `TASARIM.md` "Saygı çizgisi" bölümü her görsel, ses ve metin için geçerlidir.
 
 ## Aşamalar
-Her aşama oynanabilir bir şeyle biter. Kullanıcı deneyip onaylamadan sonrakine geçme.
+Her aşama oynanabilir bir şeyle biter. Kullanıcı 2026-12-30'da ilk sürüm (0-6) için
+ara onay istemediğini söyledi; sonunda bir denetçi agent oyunu oynayarak kontrol eder.
 
 | # | Aşama | Bitti sayılır |
 |---|---|---|
@@ -103,6 +104,20 @@ performans ve saygı çizgisi için bakıp rapor verir.
 - Agent raporu kanıt değildir. Ana oturum testleri çalıştırır, tarayıcıda dener.
 - Küçük düzeltme için agent açma.
 
-## Komutlar (aşama 0'dan sonra geçerli)
-- Çalıştır: `node sunucu.js`
+## Komutlar
+- Çalıştır: `node sunucu.js`, sonra http://localhost:5173
 - Test: `node --test`
+- Ekran görüntüsü (Edge/Chrome ile): `node araclar/cek.js "/index.html?dene=mac&sn=12" cikti.png`
+  - `dene` = ders, misket, mac, saklambac veya serbest; `sn` kadar botla ileri sarar.
+    Ek: `dur=FAZ`, `ebe=ID`, `yaw`, `pitch`, `x`, `z`, `tohum`
+  - Tek model: `/onizleme.html?m=mekan/cami.js&f=camiYap&k=0,2,-11&b=0,2,-20`
+- Tarayıcı konsolunda `oyun` nesnesi durumu verir (`oyun.w`).
+
+## GitHub
+Özel depo: https://github.com/Taymas-i/teneffus-oyunu. Çalışma dalı `ilk-surum`.
+Başlarken `git pull`, bitirirken commit + push. Kod ile OneDrive kopyası uyuşmazsa GitHub'a güven.
+
+## Bilinmesi gerekenler
+- Ölçü değişikliği sadece `src/sim/harita.js` içinde yapılır; görseller ve botlar oradan okur.
+- Oyunların `kur` sırasında eklediği olaylar arayüze ulaşmaz; başlangıç duyurusu `mod` olayından yapılır.
+- Kullanıcı makinesinde tümleşik AMD ekran kartı var; `ana.js` yavaşlayınca çözünürlüğü kendisi düşürür.

@@ -1,6 +1,6 @@
 # Teneffüs (çalışma adı): Tasarım Planı
 
-Durum: taslak v0.3, planlama aşaması. Kod yok.
+Durum: v0.4, ilk sürüm kodlandı.
 [K] = karar verildi, [Ö] = öneri, henüz konuşulmadı.
 
 ## 1. Fikir
@@ -130,12 +130,13 @@ Tek ve bütün bir model. Arkadan kamera olduğu için içeriden de gezilecek ay
 |---|---|
 | WASD | Yürü |
 | Fare | Kamera ve nişan |
-| Sol tık | Ana eylem (şut, misket atışı) |
-| Sağ tık | Pas |
+| Sol tık / Space | Ana eylem (şut, misket atışı): basılı tut, bırak |
+| Sağ tık / F | Pas; saklambaçta terliğini şaşırtma olarak bırak |
 | Shift | Koş |
 | E | Katıl, otur, su iç, kılık değiştir, sobele |
-| Q | İsim seç ve bağır (saklambaçta ebe) |
-| Ctrl | Çömel; saklanırken kıkırdamayı tut |
+| 1 2 3 | Ebeyken karşındakinin ismini bağır |
+| C / Ctrl | Çömel |
+| Shift (dururken) | Saklanırken nefesini tut, kıkırdama |
 
 Oyun kolu sonradan eklenebilir.
 
