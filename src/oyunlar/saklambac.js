@@ -25,7 +25,7 @@ function turKur(d) {
   }
   sayimBasla(d, d.insanlar.includes(d.ebe) ? SAY_OYUNCU : SAY); d.olaylar.push({ tur: 'turBasi', ebe: d.ebe, no: d.tur });
 }
-function sayimBasla(d, sn) { const e = d.cocuklar[d.ebe]; e.x = SOBE.x; e.z = SOBE.z; e.yon = Math.PI; e.vx = e.vz = 0; e.poz = 'say'; d.faz = 'say'; d.fazSure = 0; d.say = sn; d.kovala = null; }
+function sayimBasla(d, sn) { const e = d.cocuklar[d.ebe]; e.x = SOBE.x; e.z = SOBE.z; e.yon = Math.PI; e.vx = e.vz = 0; e.poz = 'say'; d.faz = 'say'; d.fazSure = 0; d.sobeAcik = false; d.say = sn; d.kovala = null; }
 export const saklananlar = d => Object.keys(d.durum).map(Number).filter(i => d.durum[i].hal === 'sakli');
 
 /** a, b'yi görebilir mi: mesafe ve engel (çömelen alçak engelin arkasında kaybolur) */
@@ -68,16 +68,18 @@ export function adim(d, girdiler, dt) {
     }
     o.etkilesim = g.etkilesim; o.otur = g.otur; o.ikincil = g.ikincil; o.isim = g.isim;
   }
+  for (const [i, c] of d.cocuklar.entries()) if (c.z < -9.1) { c.z = -9.1; if (d.durum[i] && (d.kapiSoz = (d.kapiSoz || 0) - 1) < 0) { d.kapiSoz = 240; d.olaylar.push({ tur: 'kapali', kim: i }); } } // camide saklanılmaz
   ayir(d.cocuklar); if (d.faz !== 'ara') { if (d.faz === 'say') { e.x = SOBE.x; e.z = SOBE.z; } if (d.kalan <= 0) turBitir(d); return; }
   // sobe yarışı
   const sobe = c => Math.hypot(c.x - SOBE.x, c.z - SOBE.z) < SOBE_R;
+  if (!d.sobeAcik && d.fazSure > 7 && Math.hypot(e.x - SOBE.x, e.z - SOBE.z) > 4.5) { d.sobeAcik = true; d.olaylar.push({ tur: 'sobeAcik' }); } // ebe aramaya çıkmadan sobe olmaz
   if (d.kovala) {
     const h = d.cocuklar[d.kovala.id]; d.kovala.sure += dt;
     if (sobe(h) && !(sobe(e) && Math.hypot(e.x - SOBE.x, e.z - SOBE.z) < Math.hypot(h.x - SOBE.x, h.z - SOBE.z))) kurtul(d, d.kovala.id);
-    else if (sobe(e)) { const id = d.kovala.id; d.durum[id].hal = 'sobelendi'; d.puan[d.ebe] += 1; d.kovala = null; h.poz = 'uzul'; h.x = SOBE.x + 3 + Object.values(d.durum).filter(q => q.hal !== 'sakli').length * .7; h.z = 5.2; h.yon = Math.PI; d.olaylar.push({ tur: 'sobelendi', kim: id, ebe: d.ebe }); }
+    else if (sobe(e) && d.kovala.sure > (d.kovala.avans || 0)) { const id = d.kovala.id; d.durum[id].hal = 'sobelendi'; d.puan[d.ebe] += 1; d.kovala = null; h.poz = 'uzul'; h.x = SOBE.x + 3 + Object.values(d.durum).filter(q => q.hal !== 'sakli').length * .7; h.z = 5.2; h.yon = Math.PI; d.olaylar.push({ tur: 'sobelendi', kim: id, ebe: d.ebe }); }
     else if (d.kovala.sure > 22) { d.kovala = null; }
   }
-  for (const i of saklananlar(d)) { const c = d.cocuklar[i], q = d.durum[i]; if (Math.hypot(c.x - SOBE.x, c.z - SOBE.z) > 5) q.uzaklasti = true; if (q.uzaklasti && sobe(c)) kurtul(d, i); }
+  for (const i of saklananlar(d)) { const c = d.cocuklar[i], q = d.durum[i]; if (Math.hypot(c.x - SOBE.x, c.z - SOBE.z) > 9) q.uzaklasti = true; if (d.sobeAcik && q.uzaklasti && sobe(c)) kurtul(d, i); }
   if (!saklananlar(d).length || d.kalan <= 0) turBitir(d);
 }
 function kurtul(d, id) { const c = d.cocuklar[id]; d.durum[id].hal = 'kurtuldu'; d.puan[id] += 2; if (d.kovala?.id === id) d.kovala = null; c.poz = 'sevin'; c.kikir = 0; d.olaylar.push({ tur: 'kurtuldu', kim: id }); }
@@ -105,7 +107,7 @@ function bagir(d, g) {
   const h = hedefBul(d, g.bakis), isim = g.isim; d.soguk = 1; if (isim === d.ebe || !d.durum[isim]) return;
   if (!h) { d.olaylar.push({ tur: 'bosBagir', isim }); return; }
   if (h.tur === 'cocuk' && h.id === isim && d.durum[isim]?.hal === 'sakli') {
-    if (d.kovala) return; d.kovala = { id: isim, sure: 0 }; d.seriPatlama = 0; const c = d.cocuklar[isim]; c.poz = 'normal'; c.kikir = 0; d.olaylar.push({ tur: 'dogru', isim, x: h.x, z: h.z }); return;
+    if (d.kovala) return; const eb = d.cocuklar[d.ebe], sc = d.cocuklar[isim]; d.kovala = { id: isim, sure: 0, avans: Math.hypot(eb.x - SOBE.x, eb.z - SOBE.z) < 4 ? Math.min(3.2, Math.hypot(sc.x - SOBE.x, sc.z - SOBE.z) / 5 + .25) : 0 }; d.seriPatlama = 0; const c = d.cocuklar[isim]; c.poz = 'normal'; c.kikir = 0; d.olaylar.push({ tur: 'dogru', isim, x: h.x, z: h.z }); return;
   }
   d.patlama++; d.seriPatlama++; let kazanan = -1; if (h.tur === 'saskin') { const s = d.saskin[h.no]; s.goruldu = true; kazanan = s.birakan; } else if (d.durum[h.id]) kazanan = h.id;
   if (kazanan >= 0) d.puan[kazanan] += 1; d.faz = 'patladi'; d.fazSure = 0; d.kovala = null; d.olaylar.push({ tur: 'patladi', isim, gercek: h.tur === 'saskin' ? null : h.id, kazanan, x: h.x, z: h.z });

@@ -13,7 +13,7 @@ export function misketBot(d, id, b, r, dt) {
     const a = d.aci[id], bx = M.x + Math.sin(a) * (ATIS_R - .45), bz = M.z + Math.cos(a) * (ATIS_R - .45); let en = { p: -9 };
     for (const h of [...d.misketler].sort(() => r() - .5).slice(0, 7)) { const yon = Math.atan2(h.x - bx, h.z - bz) + (r() - .5) * .05, guc = .5 + r() * .48, hava = r() < .15, bas = atisTopu(a, yon, guc, hava), t = [...d.misketler.map(m => ({ ...m })), bas];
       for (let i = 0; i < 110 && fizik(t, 1 / 45, null, false); i++); const p = t.slice(0, -1).filter(disarda).length - (disarda(bas) ? 0 : .9) + r() * .3; if (p > en.p) en = { p, yon, guc, hava }; }
-    b.plan = { yon: en.yon + (r() + r() - 1) * s * 1.5, guc: Math.min(.97, Math.max(.2, en.guc + (r() - .5) * .12)), hava: en.hava, t: .9 + r() * 1.1 };
+    b.plan = { yon: en.yon + (r() + r() - 1) * s * 1.5, guc: Math.min(.97, Math.max(.2, en.guc + (r() - .5) * .12)), hava: en.hava, t: .3 + r() * .6 };
   }
-  const p = b.plan; p.t -= dt; b.son = g.bakis = p.yon + Math.sin(d.sure * 3) * .12 * Math.max(0, p.t); g.ikincil = p.hava; g.kos = p.t < .5; if (p.t <= 0) g.eylem = !(d.basili && d.guc >= p.guc); return g;
+  const p = b.plan; if (d.bekle <= 0) p.t -= dt; b.son = g.bakis = p.yon + Math.sin(d.sure * 3) * .12 * Math.max(0, p.t); g.ikincil = p.hava; g.kos = p.t < .4; if (p.t <= 0) g.eylem = !(d.basili && d.guc >= p.guc); return g;
 }

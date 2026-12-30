@@ -2,7 +2,7 @@
 import { yeniCocuk, bosGirdi, COCUKLAR, asilKilik } from '../sozlesme.js';
 import { NOKTA, RAHLELER, TAKILMA } from './harita.js';
 import { yurut, ayir, aciFark, animBasla } from './hareket.js';
-import { Yuruyucu } from './yol.js';
+import { Yuruyucu, alanda } from './yol.js';
 import { rastgele } from './rastgele.js';
 import { avluBot } from '../bot/avlu.js';
 import * as misket from '../oyunlar/misket.js'; import * as mac from '../oyunlar/mac.js'; import * as saklambac from '../oyunlar/saklambac.js'; import * as hoca from '../oyunlar/hoca-geliyor.js';
@@ -67,36 +67,41 @@ export function teneffusAdim(w, girdi, dt) {
     if (g.etkilesim && !o.etkilesim) {
       const e = etkilesimBul(w);
       if (e?.tur === 'oyun') { o.etkilesim = true; oyunBaslat(w, e.oyun); return; }
-      if (e) { w.olaylar.push({ ...e, tur: 'e_' + e.tur }); if (e.tur === 'su') { w.ozet.suIcti++; w.islak = 1; } if (e.tur === 'bakkal') w.ozet.meybuz++; if (e.tur === 'kedi') { w.ozet.kedi++; w.kedi.bekle = 5; w.kedi.poz = 'otur'; } if (e.tur === 'hoca' || e.tur === 'cocuk') { ben.poz = 'el'; ben.elSure = 1.4; const h = e.tur === 'hoca' ? w.hoca : w.cocuklar[e.id]; h.poz = 'el'; h.bakSure = 1.6; h.bak = { x: w.cocuklar[w.insan].x, z: w.cocuklar[w.insan].z }; if (e.id) { w.bellek[e.id].bekle = 2.4; w.bellek[e.id].otur = false; } } }
+      if (e) { const h = e.tur === 'kedi' ? w.kedi : e.tur === 'dede' ? w.dede : e.tur === 'hoca' ? w.hoca : e.tur === 'cocuk' ? w.cocuklar[e.id] : e.tur === 'bakkal' ? w.bakkal : null; if (h) { ben.yon = Math.atan2(h.x - ben.x, h.z - ben.z); ben.vx = ben.vz = 0; } w.olaylar.push({ ...e, tur: 'e_' + e.tur }); if (e.tur === 'su') { w.ozet.suIcti++; w.islak = 1; } if (e.tur === 'bakkal') w.ozet.meybuz++; if (e.tur === 'kedi') { w.ozet.kedi++; w.kedi.bekle = 5; w.kedi.poz = 'otur'; } if (e.tur === 'hoca' || e.tur === 'cocuk') { ben.poz = 'el'; ben.elSure = 1.4; const h = e.tur === 'hoca' ? w.hoca : w.cocuklar[e.id]; h.poz = 'el'; h.bakSure = 1.6; h.bak = { x: w.cocuklar[w.insan].x, z: w.cocuklar[w.insan].z }; if (e.id) { w.bellek[e.id].bekle = 2.4; w.bellek[e.id].otur = false; } } }
     }
     if (g.otur && !o.otur) ben.poz = ben.poz === 'otur' ? 'normal' : 'otur';
     if (g.eylem && !o.eylem && !ben.y && ben.poz !== 'otur' && ben.z > -10) { ben.vy = 3.1; ben.y = .01; animBasla(ben, 'zipla'); w.olaylar.push({ tur: 'zipla' }); }
     if (ben.y > 0) { ben.vy -= 9.8 * dt; ben.y = Math.max(0, ben.y + ben.vy * dt); if (!ben.y) w.olaylar.push({ tur: 'kondu' }); }
     if (w.mod === 'serbest' && w.kalan <= 0) serbesteDon(w);
-    if (w.mod === 'cagri' && (ben.z < -11 || w.modSure > 60)) modGec(w, 'ozet');
+    if (w.mod === 'cagri' && (ben.z < -11 && w.modSure > 3 || w.modSure > 60)) modGec(w, 'ozet');
   }
   o.etkilesim = girdi.etkilesim; o.otur = girdi.otur; o.eylem = girdi.eylem;
   // avludakiler
   const mesgul = i => w.oyun && w.oyun.cocuklar[i];
   if (w.mod !== 'ders') for (let i = 0; i < 10; i++) { if (i === w.insan || mesgul(i)) continue; const c = w.cocuklar[i], b = w.bellek[i]; let g;
     if (w.mod === 'cagri' || w.mod === 'ozet') { g = bosGirdi(); b.don ??= new Yuruyucu(); const h = RAHLELER[(i + 5) % 8]; if (b.don.git(c, i < 8 ? { x: h.x, z: h.z + .65 } : { x: i === 8 ? -5.6 : 5.6, z: -13 }, g, dt, .3)) { c.poz = 'otur'; c.yon += aciFark(c.yon, Math.PI) * dt * 5; } else c.poz = 'normal'; g.kos = i % 3 > 0; }
-    else { b.don = undefined; if (b.bekle === undefined && w.sure < 4) { b.yuru = new Yuruyucu(); b.bekle = 0.05 + w.r() * 2.5; b.otur = false; } g = avluBot(c, b, w.r, dt); }
+    else { b.don = undefined; if (b.bekle === undefined && w.sure < 4) { b.yuru = new Yuruyucu(); b.bekle = 0.05 + w.r() * 2.5; b.otur = false; } g = avluBot(c, b, w.r, dt, { yasak: yasakAlan(w) }); }
     yurut(c, g, dt); }
   if (w.mod !== 'ders' && !w.oyun) ayir(w.cocuklar);
   for (const c of w.cocuklar) if (c.bakSure > 0 && (c.bakSure -= dt) <= 0) c.bak = null;
   if (!w.oyun?.hoca) hocaAdim(w, dt); if (!w.oyun?.kedi) kediAdim(w, dt);
 }
+/** Oyun sürerken avludakilerin girmediği alan */
+const ALANLAR = { mac: { x0: NOKTA.saha.x - 9.9, x1: NOKTA.saha.x + 9.9, z0: NOKTA.saha.z - 7, z1: NOKTA.saha.z + 7 }, misket: { x0: NOKTA.misket.x - 3.3, x1: NOKTA.misket.x + 3.3, z0: NOKTA.misket.z - 3.1, z1: NOKTA.misket.z + 3.1 }, hoca: { x0: -7.5, x1: 7.5, z0: -24, z1: -9.6 } };
+const yasakAlan = w => (w.oyun && ALANLAR[w.oyunAd]) || null;
 function hocaAdim(w, dt) {
+  w.hoca.yol.yasak = yasakAlan(w);
   const h = w.hoca, g = bosGirdi(); h.kizgin = Math.max(0, h.kizgin - dt); if (h.bakSure > 0) { h.bakSure -= dt; if (h.bakSure <= 0) { h.bak = null; h.poz = 'normal'; } yurut(h, g, dt); return; }
   if (w.mod === 'ders') { h.poz = 'normal'; return; }
   if (h.kizgin > 0) { h.poz = 'kas'; yurut(h, g, dt); return; }
   if (w.mod === 'cagri' || w.mod === 'ozet') { const son = w.mod === 'cagri' ? { x: -2.2, z: -8.2 } : { x: 0, z: -20.8 }; if (h.yol.git(h, son, g, dt, .3)) { h.poz = w.mod === 'cagri' ? 'el' : 'normal'; h.yon += aciFark(h.yon, 0) * dt * 4; } else { h.poz = 'normal'; } yurut(h, g, dt, .85); return; }
   if (h.bekle > 0) { h.bekle -= dt; h.poz = 'normal'; yurut(h, g, dt); if (h.bekle <= 0) h.hedef = HOCA_YER[Math.floor(w.r() * HOCA_YER.length)]; return; }
-  // maç ya da misket sürerken sahanın ortasından geçmez
+  if (alanda(h.hedef, yasakAlan(w))) { h.hedef = HOCA_YER[Math.floor(w.r() * HOCA_YER.length)]; yurut(h, g, dt, .55); return; } // oyun alanının içinden geçmez
   if (h.yol.git(h, h.hedef, g, dt, .4)) h.bekle = 8 + w.r() * 14; yurut(h, g, dt, .55);
 }
 function kediAdim(w, dt) {
   const k = w.kedi, g = bosGirdi(); if (k.bekle > 0) { k.bekle -= dt; k.vx = k.vz = 0; if (k.bekle <= 0) { const t = TAKILMA[Math.floor(w.r() * TAKILMA.length)]; k.hedef = { x: t.x + .6, z: t.z }; k.poz = 'normal'; } return; }
+  k.yol.yasak = yasakAlan(w); if (alanda(k.hedef, k.yol.yasak)) { k.bekle = .05; return; }
   if (k.yol.git(k, k.hedef, g, dt, .4)) { k.bekle = 10 + w.r() * 25; k.poz = w.r() < .6 ? 'uyu' : 'otur'; } yurut(k, g, dt, .5);
 }
 /** Top bakkala/dedeye gelirse ya da "Hoca kızar" anlarında ana döngü çağırır */

@@ -74,7 +74,7 @@ export function adim(d, girdiler, dt) {
     else if (a === 'sut' || a === 'pas') yurut(c, g, dt, 0.55, 0.6);
     else if (a === 'mudahale') yurut(c, g, dt, 0.6);
     else yurut(c, g, dt, d.sahip === i ? 0.93 : 1, d.guc[i] > 0 ? 0.7 : 1);
-    if (d.faz === 'penalti' && i === pen.kaleci) { c.z = kisitla(c.z, S.z - S.kaleYari - .2, S.z + S.kaleYari + .2); c.x = pen.kx; c.yon = pen.t ? Math.PI / 2 : -Math.PI / 2; }
+    if (d.faz === 'penalti' && i === pen.kaleci) { c.z = kisitla(c.z, S.z - S.kaleYari + .3, S.z + S.kaleYari - .3); c.x = pen.kx; c.yon = pen.t ? Math.PI / 2 : -Math.PI / 2; }
     if (d.faz === 'penalti' && i === pen.atan) c.yon = g.bakis;
     c.x = kisitla(c.x, -14.7, 14.7); c.z = kisitla(c.z, S.z - S.yariEn - 1.6, S.z + S.yariEn + 1.6);
     const m = topaUzak(d, c), yakin = m < ERIM && t.y < 1.3 && !d.uzak[i], atar = d.faz !== 'penalti' || i === pen.atan;
@@ -149,14 +149,15 @@ function calim(d, i, c, g) {
   // sağ el yönü (-cos, sin): topu yana çeker, kendisi de fırlar
   const a = c.yon - yan * 0.95, h = 4.9; animBasla(c, 'calim', { yan }); c.vx = Math.sin(a) * h; c.vz = Math.cos(a) * h; d.top.vx = Math.sin(a) * (h + .9); d.top.vz = Math.cos(a) * (h + .9); d.dokun = .22; d.soguk[i] = 1.6; d.olaylar.push({ tur: 'calim', kim: i, x: c.x, z: c.z });
 }
+const AYAK = .2; // top sağ ayağın önünde sürülür
 /** Top sürme: ayak topa yetiştikçe dokunur. Yavaşken yakın, depar atınca topu açar. */
 function sur(d, girdiler, dt) {
   const t = d.top; d.dokun -= dt; let s = d.sahip;
   if (s >= 0) {
     const c = d.cocuklar[s], m = topaUzak(d, c); if (m > 1.7 || t.y > .9 || mesgul(c) && c.anim.ad === 'tokezle' || d.uzak[s]) { d.sahip = s = -1; }
     else {
-      const g = girdiler[s], v = Math.hypot(c.vx, c.vz), ist = Math.hypot(g.yonX, g.yonZ) > .1, yon = ist ? Math.atan2(g.yonX, g.yonZ) : c.yon, sx = Math.sin(yon), sz = Math.cos(yon), on = (t.x - c.x) * sx + (t.z - c.z) * sz, yanX = t.x - c.x - sx * on, yanZ = t.z - c.z - sz * on;
-      if (!ist && v < 1.2) { const hx = c.x + Math.sin(c.yon) * .4, hz = c.z + Math.cos(c.yon) * .4; t.vx = (hx - t.x) * 9; t.vz = (hz - t.z) * 9; t.fal = 0; } // ayak altında
+      const g = girdiler[s], v = Math.hypot(c.vx, c.vz), ist = Math.hypot(g.yonX, g.yonZ) > .1, yon = ist ? Math.atan2(g.yonX, g.yonZ) : c.yon, sx = Math.sin(yon), sz = Math.cos(yon), on = (t.x - c.x) * sx + (t.z - c.z) * sz, yanX = t.x - c.x - sx * on + sz * AYAK, yanZ = t.z - c.z - sz * on - sx * AYAK;
+      if (!ist && v < 1.2) { const hx = c.x + Math.sin(c.yon) * .38 - Math.cos(c.yon) * AYAK, hz = c.z + Math.cos(c.yon) * .38 + Math.sin(c.yon) * AYAK; t.vx = (hx - t.x) * 9; t.vz = (hz - t.z) * 9; t.fal = 0; } // ayak altında
       else if (d.dokun <= 0 && m < .85) {
         const topYon = Math.atan2(t.vx, t.vz), donus = Math.abs(aciFark(topYon, yon)) > .4 && Math.hypot(t.vx, t.vz) > .5;
         if (on < .46 || donus) { const it = v + (c.kosuyor ? 2.5 : 1.15); t.vx = sx * it - yanX * 4.5; t.vz = sz * it - yanZ * 4.5; t.fal = 0; d.dokun = c.kosuyor ? .24 : .13; d.son = s; d.olaylar.push({ tur: 'dokun', kim: s, x: t.x, z: t.z }); }
@@ -210,7 +211,7 @@ function cizgiler(d) {
     d.olaylar.push({ tur: 'aut', takim: 1 - t1 }); ver(d, 1 - t1, kaleX(t1) - Math.sign(bx) * 1.4, S.z); return bekle(d, 1);
   }
   d.kaleGecti = false;
-  if (Math.abs(bz) > S.yariEn + .9) { const kim = 1 - takim(Math.max(0, d.son)); d.olaylar.push({ tur: 'tac', takim: kim }); ver(d, kim, t.x, S.z + Math.sign(bz) * (S.yariEn - .2)); return bekle(d, .8); }
+  if (Math.abs(bz) > S.yariEn + .9 && t.y < 1) { const kim = 1 - takim(Math.max(0, d.son)); d.olaylar.push({ tur: 'tac', takim: kim }); ver(d, kim, t.x, S.z + Math.sign(bz) * (S.yariEn - .2)); return bekle(d, .8); }
 }
 function penaltiKur(d, t) {
   const kx = kaleX(t), y = Math.sign(kx - S.x); topKoy(d, kx - y * 5.4, S.z); d.vuruslar = []; const atan = t * 2, kaleci = (1 - t) * 2 + (t === 1 ? 0 : 1); d.penalti = { t, atan, kaleci, kx: kx - y * .2 };
