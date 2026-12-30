@@ -6,15 +6,19 @@ export const ADIM = 1 / 60;
 
 /** Her çocuk (oyuncu, bot, ileride internet) bu girdiyle yönetilir. yonX/yonZ dünya ekseninde. */
 export function bosGirdi() {
-  return { yonX: 0, yonZ: 0, bakis: 0, kos: false, comel: false, eylem: false, ikincil: false, etkilesim: false, isim: -1 };
+  return { yonX: 0, yonZ: 0, bakis: 0, kos: false, comel: false, eylem: false, ikincil: false, etkilesim: false, otur: false, isim: -1 };
 }
 
 /** Kıyafet parçaları takas edilebilir; değer = parçanın asıl sahibinin id'si, -1 = yok */
 export function asilKilik(id) { return { takke: id, yelek: id, terlik: id }; }
 
 /** poz: 'normal' | 'otur' | 'say' (gözünü kapatıp sayar) | 'nisan' (çömelip misket) | 'sut' | 'sevin' | 'uzul' | 'el' (el sallar) */
+/** c.anim: tek seferlik hareket { ad, t, sure }. t'yi SİM ilerletir, bitince null yapar; görsel yalnız okur.
+ *  Vuruş/temas anı t = VURUS[ad]. */
+export const ANIM = { sut: 0.5, pas: 0.36, mudahale: 0.42, kay: 0.95, uzan: 0.85, calim: 0.36, tokezle: 0.75, zipla: 0.7, fiske: 0.45 };
+export const VURUS = { sut: 0.13, pas: 0.09, fiske: 0.12 };
 export function yeniCocuk(id, x, z, yon = 0) {
-  return { id, x, z, yon, vx: 0, vz: 0, comel: false, poz: 'normal', kilik: asilKilik(id) };
+  return { id, x, z, y: 0, yon, vx: 0, vz: 0, vy: 0, comel: false, poz: 'normal', anim: null, nefes: 1, kilik: asilKilik(id) };
 }
 
 // id 0-3 oynayan dört çocuk, 4-9 avludaki diğerleri. takke/yelek/terlik = renk (herkesin bir takkesi/başlığı olur).

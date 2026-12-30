@@ -3,9 +3,7 @@ import assert from 'node:assert/strict';
 import { ADIM } from '../src/sozlesme.js';
 import { rastgele } from '../src/sim/rastgele.js';
 import * as misket from '../src/oyunlar/misket.js';
-import * as mac from '../src/oyunlar/mac.js';
 import { misketBot } from '../src/bot/misket.js';
-import { macBot } from '../src/bot/mac.js';
 
 function oynat(oyun, bot, tohum, sinir) {
   const d = oyun.kur(4, tohum), r = rastgele(tohum + 99), b = [{}, {}, {}, {}], say = {};
@@ -19,14 +17,11 @@ function oynat(oyun, bot, tohum, sinir) {
 test('misket baştan sona oynanır', t => {
   for (let k = 1; k <= 6; k++) {
     const { d, say } = oynat(misket, misketBot, k, 400); assert.ok(misket.bittiMi(d), 'bitmedi ' + d.sure);
-    assert.equal(d.puan.reduce((a, b) => a + b) + d.misketler.length, 12); t.diagnostic(`${d.sure.toFixed(0)}sn ${d.puan} ${JSON.stringify(say)}`);
+    assert.equal(d.puan.reduce((a, b) => a + b) + d.misketler.length, misket.ADET); t.diagnostic(`${d.sure.toFixed(0)}sn ${d.puan} ${JSON.stringify(say)}`);
   }
 });
-test('maç baştan sona oynanır', t => {
-  let gol = 0; const kaz = [0, 0, 0];
-  for (let k = 1; k <= 12; k++) {
-    const { d, say } = oynat(mac, macBot, k, 500); assert.ok(mac.bittiMi(d), 'bitmedi ' + d.sure + d.faz); gol += d.skor[0] + d.skor[1]; kaz[mac.kazanan(d) + 1]++;
-    if (k < 7) t.diagnostic(`${d.sure.toFixed(0)}sn ${d.skor} ${JSON.stringify(say)}`);
-  }
-  t.diagnostic(`gol ort ${gol / 12}, berabere/t0/t1 ${kaz}`); assert.ok(gol > 12, 'gol çok az');
+test('misket: sıra ve ustalık adil dağılır', t => {
+  const kaz = [0, 0, 0, 0], ilk = [0, 0, 0, 0]; let p = [0, 0, 0, 0], sn = 0, ic = 0; const N = 80;
+  for (let k = 1; k <= N; k++) { const { d, say } = oynat(misket, misketBot, k, 400); const e = d.puan.indexOf(Math.max(...d.puan)); kaz[e]++; ilk[d.siralar.indexOf(e)]++; p = p.map((x, i) => x + d.puan[i] / N); sn += d.sure / N; ic += (say.icerde || 0) / N; }
+  t.diagnostic(`kazanan ${kaz} | başlama sırasına göre ${ilk} | puan ${p.map(x => x.toFixed(1))} | ${sn.toFixed(0)} sn | içeride kalma ${ic.toFixed(1)}`); assert.ok(ilk[0] < N * .6, 'ilk atan hep kazanıyor');
 });

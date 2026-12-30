@@ -1,25 +1,19 @@
 import { bosGirdi } from '../sozlesme.js';
+import { fizik, disarda, atisTopu, cizgiHizi, SURTUNME, CIZGI, ATIS_R } from '../oyunlar/misket.js';
 import { NOKTA } from '../sim/harita.js';
-import { fizik, disarda, gucHizi, ATIS_R, R_BAS } from '../oyunlar/misket.js';
 const M = NOKTA.misket;
-export const USTALIK = [0.07, 0.075, 0.05, 0.11]; // nişan titremesi (radyan) // nişan titremesi (radyan)
+export const USTALIK = [0.06, 0.07, 0.045, 0.1]; // el titremesi (radyan)
 
 /** Göz kararı: birkaç atışı kafasında dener, en iyisini seçip titreyen elle atar. */
-export function misketBot(d, id, bellek, r, dt) {
-  const g = bosGirdi(); g.bakis = d.nisan ?? 0; if (d.sira !== id || d.faz !== 'nisan') { bellek.plan = null; return g; }
-  if (!bellek.plan) {
-    const a = d.aci[id]; let en = { p: -1 };
-    const bx = M.x + Math.sin(a) * (ATIS_R - 0.45), bz = M.z + Math.cos(a) * (ATIS_R - 0.45);
-    for (const h of [...d.misketler].sort(() => r() - 0.5).slice(0, 6)) {
-      const kay = (r() - 0.5) * 0.05, yon = Math.atan2(h.x - bx, h.z - bz) + kay, guc = 0.55 + r() * 0.42, v = gucHizi(guc);
-      const t = [...d.misketler.map(m => ({ ...m })), { x: bx, z: bz, vx: Math.sin(yon) * v, vz: Math.cos(yon) * v, r: R_BAS }];
-      for (let i = 0; i < 110 && fizik(t, 1 / 45, null, false); i++);
-      const p = t.slice(0, -1).filter(disarda).length + r() * 0.3; if (p > en.p) en = { p, yon, guc };
-    }
-    const s = USTALIK[id] ?? 0.05; bellek.plan = { yon: en.yon + (r() + r() - 1) * s * 1.6, guc: Math.min(0.97, Math.max(0.2, en.guc + (r() - 0.5) * 0.12)), t: 0.9 + r() * 1.1 };
+export function misketBot(d, id, b, r, dt) {
+  const g = bosGirdi(), s = USTALIK[id] ?? .06; g.bakis = b.son ?? 0;
+  if (d.faz === 'cizgi') { const q = d.cizgi[id]; b.cg ??= { h: (() => { const yol = CIZGI.z - CIZGI.atisZ, v = Math.sqrt(2 * SURTUNME * yol); let en = 0; for (let k = 0; k <= 1; k += .02) if (Math.abs(cizgiHizi(k) - v) < Math.abs(cizgiHizi(en) - v)) en = k; return en + (r() + r() - 1) * (.08 + s * 1.6); })(), t: .3 + r() * 1.6 }; if (d.bekle <= 0) b.cg.t -= dt; g.eylem = b.cg.t <= 0 && !(q.basili && q.guc >= b.cg.h); return g; }
+  if (d.sira !== id || d.faz !== 'nisan') { b.plan = null; return g; }
+  if (!b.plan) {
+    const a = d.aci[id], bx = M.x + Math.sin(a) * (ATIS_R - .45), bz = M.z + Math.cos(a) * (ATIS_R - .45); let en = { p: -9 };
+    for (const h of [...d.misketler].sort(() => r() - .5).slice(0, 7)) { const yon = Math.atan2(h.x - bx, h.z - bz) + (r() - .5) * .05, guc = .5 + r() * .48, hava = r() < .15, bas = atisTopu(a, yon, guc, hava), t = [...d.misketler.map(m => ({ ...m })), bas];
+      for (let i = 0; i < 110 && fizik(t, 1 / 45, null, false); i++); const p = t.slice(0, -1).filter(disarda).length - (disarda(bas) ? 0 : .9) + r() * .3; if (p > en.p) en = { p, yon, guc, hava }; }
+    b.plan = { yon: en.yon + (r() + r() - 1) * s * 1.5, guc: Math.min(.97, Math.max(.2, en.guc + (r() - .5) * .12)), hava: en.hava, t: .9 + r() * 1.1 };
   }
-  const p = bellek.plan; p.t -= dt;
-  g.bakis = p.yon + Math.sin(d.sure * 3) * 0.12 * Math.max(0, p.t);
-  if (p.t <= 0) g.eylem = !(d.basili && d.guc >= p.guc);
-  return g;
+  const p = b.plan; p.t -= dt; b.son = g.bakis = p.yon + Math.sin(d.sure * 3) * .12 * Math.max(0, p.t); g.ikincil = p.hava; g.kos = p.t < .5; if (p.t <= 0) g.eylem = !(d.basili && d.guc >= p.guc); return g;
 }

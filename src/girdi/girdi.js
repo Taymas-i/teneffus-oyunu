@@ -16,7 +16,7 @@ export function girdiKur(tuval) {
     d.yaw += ((t('ArrowLeft') ? 1 : 0) - (t('ArrowRight') ? 1 : 0)) * dt * 2 * d.hassas; d.pitch = Math.max(-0.25, Math.min(0.95, d.pitch + ((t('ArrowUp') ? 1 : 0) - (t('ArrowDown') ? 1 : 0)) * dt * 1.2));
     const i = (t('KeyW') ? 1 : 0) - (t('KeyS') ? 1 : 0), y = (t('KeyD') ? 1 : 0) - (t('KeyA') ? 1 : 0), s = Math.sin(d.yaw), c = Math.cos(d.yaw), m = Math.hypot(i, y) || 1;
     g.yonX = (s * i - c * y) / m; g.yonZ = (c * i + s * y) / m; g.bakis = d.yaw; g.kos = t('ShiftLeft') || t('ShiftRight'); g.comel = t('ControlLeft') || t('KeyC');
-    g.eylem = fare.has(0) || t('Space'); g.ikincil = fare.has(2) || t('KeyF'); g.etkilesim = t('KeyE');
+    g.eylem = fare.has(0) || t('Space'); g.ikincil = fare.has(2) || t('KeyF'); g.etkilesim = t('KeyE'); g.otur = t('KeyX');
     if (isimler) for (let n = 0; n < isimler.length; n++) if (t('Digit' + (n + 1)) || t('Numpad' + (n + 1))) g.isim = isimler[n];
     return g;
   };

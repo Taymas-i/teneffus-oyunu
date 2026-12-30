@@ -13,7 +13,7 @@ test('saklambaç baştan sona oynanır', t => {
     while (!sk.bittiMi(d) && d.sure < 400) { const g = [0, 1, 2, 3].map(i => saklambacBot(d, i, b[i], r, ADIM)); d.olaylar.length = 0; sk.adim(d, g, ADIM); for (const o of d.olaylar) { say[o.tur] = (say[o.tur] || 0) + 1; top[o.tur] = (top[o.tur] || 0) + 1; } }
     assert.ok(sk.bittiMi(d), 'bitmedi ' + d.faz); if (k < 5) t.diagnostic(`${d.sure.toFixed(0)}sn ${d.puan} ${JSON.stringify(say)}`);
   }
-  t.diagnostic('toplam ' + JSON.stringify(top)); for (const a of ['dogru', 'patladi', 'sobelendi', 'kurtuldu', 'kilik', 'kikir']) assert.ok(top[a] > 0, a + ' hiç olmadı');
+  t.diagnostic('toplam ' + JSON.stringify(top)); assert.ok((top.takas || 0) < 40, 'takas seli'); for (const a of ['dogru', 'patladi', 'sobelendi', 'kurtuldu', 'kilik', 'kikir']) assert.ok(top[a] > 0, a + ' hiç olmadı');
 });
 test('yanlış isim patlatır, doğru isim kovalatır', () => {
   for (const [isim, bek] of [[2, 'patladi'], [0, 'dogru']]) {

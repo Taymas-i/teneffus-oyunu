@@ -19,7 +19,7 @@ function boyut() { cizer.setSize(innerWidth, innerHeight, false); kam.k.aspect =
 
 const kayit = (() => { try { return { misket: 0, gol: 0, gun: 0, ...JSON.parse(localStorage.getItem('teneffus') || '{}') }; } catch { return { misket: 0, gol: 0, gun: 0 }; } })();
 const kaydet = () => { try { localStorage.setItem('teneffus', JSON.stringify(kayit)); } catch { /* gizli pencere */ } };
-let w = teneffusKur(Date.now() >>> 0), basladi = false, durdu = false, birikim = 0, isimler = [], adimSayac = {}, gecis = false, zilSay = 0, gordu = {}, menuAci = 0;
+let w = teneffusKur(Date.now() >>> 0), basladi = false, durdu = false, birikim = 0, isimler = [], adimSayac = {}, gecis = false, zilSay = 0, gordu = {}, menuAci = 0, agir = 0;
 const v3 = new THREE.Vector3(), izdus = (x, y, z) => { v3.set(x, y, z).project(kam.k); return v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.2 ? null : { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight }; };
 const ad = i => COCUKLAR[i].ad, kimde = i => (i === BEN ? 'Sen' : ad(i)), rs = d => d[Math.floor(Math.random() * d.length)];
 
@@ -49,7 +49,7 @@ function olay(o) {
   switch (o.tur) {
     case 'zil': cal('zil'); ui.duyuru('Teneffüs!', 'Avluda sarı okların yanına git, E ile katıl', 4); break;
     case 'mod':
-      if (o.mod === 'oyun') { ui.temizle(); const k = w.oyunAd; isimler = []; kam.sifirla(); kamYon(); if (!gordu[k]) { gordu[k] = 1; kural(k); } if (k === 'misket') siraDuyur(w.oyun.sira); if (k === 'saklambac') turDuyur(); cal('basla'); }
+      if (o.mod === 'oyun') { ui.temizle(); const k = w.oyunAd; isimler = []; kam.sifirla(); kamYon(); if (!gordu[k]) { gordu[k] = 1; kural(k); } if (k === 'misket') ui.duyuru('Çizgiye at', 'En yakın duran başlar', 2.6); if (k === 'saklambac') turDuyur(); cal('basla'); }
       if (o.mod === 'sonuc') { document.exitPointerLock?.(); girdi.acik = false; const s = w.sonuc; if (w.oyunAd === null) { if (s.oyun === 'misket') kayit.misket += s.puan[BEN]; if (s.oyun === 'mac') kayit.gol += s.puan[BEN]; kaydet(); } ui.temizle(); ui.ekran(sonucHtml(s, BEN)); cal(s.kazandi ? 'sevin' : 'uzul'); }
       if (o.mod === 'ozet') { document.exitPointerLock?.(); girdi.acik = false; kayit.gun++; kaydet(); ui.temizle(); setTimeout(() => ui.ekran(ozetHtml(w.ozet, kayit)), 700); }
       if (o.mod === 'serbest' || o.mod === 'cagri') { kam.sifirla(); isimler = []; } break;
@@ -57,14 +57,16 @@ function olay(o) {
     case 'e_su': cal('su'); og.patlat(c.x + Math.sin(c.yon) * .5, .9, c.z + Math.cos(c.yon) * .5, [0x9fdcff, 0xd8f3ff], 18, 1.6); ui.balon(BEN, 'Ohh, buz gibi!'); break;
     case 'e_kedi': cal('miyav'); ui.balon('kedi', 'Mırr…'); break; case 'e_bakkal': ui.balon('bakkal', rs(LAF.bakkal), 2.6); cal('sevin'); break;
     case 'e_hoca': ui.balon('hoca', rs(LAF.hoca), 2.8); break; case 'e_dede': ui.balon('dede', rs(LAF.dede), 3); break; case 'e_cocuk': ui.balon(o.id, rs(LAF.cocuk), 2.6); break;
-    case 'atis': cal('atis'); break; case 'tik': cal('tik', o.guc, u); break; case 'sira': siraDuyur(o.kim); break; case 'tekrar': if (o.kim === BEN) ui.duyuru('Bir daha at!', '', 1.2); break;
+    case 'atis': cal('atis'); break; case 'dustu': cal('sek', .6, u); og.patlat(o.x, .03, o.z, [0xd8d2c2], 5, .8); break; case 'baslayan': ui.duyuru(`${o.kim === BEN ? 'Sen başlıyorsun' : ad(o.kim) + ' başlıyor'}`, 'Sıra: ' + o.siralar.map(kimde).join(', '), 2); break; case 'icerde': ui.duyuru('Baş misket içeride kaldı', `${kimde(o.kim)} bir misketi geri koydu`, 1.9); cal('uzul'); break; case 'tik': cal('tik', o.guc, u); break; case 'sira': siraDuyur(o.kim); break; case 'tekrar': if (o.kim === BEN) ui.duyuru('Bir daha at!', '', 1.2); break;
     case 'misketAldi': cal('sevin'); og.patlat(NOKTA.misket.x, .2, NOKTA.misket.z, [0xffd45c, 0xe2543f, 0x4fa3f0], 16); if (o.kim === BEN) ui.duyuru(`${o.adet} misket!`, 'Kesene girdi', 1.5); ui.balon(o.kim, rs(LAF.misketAldi)); break;
     case 'iska': ui.balon(o.kim, rs(LAF.iska)); break;
-    case 'sut': cal('sut', o.guc, u); og.patlat(o.x, .05, o.z, [0xcdb488, 0xb79c6c], 7, 1.1); break; case 'pas': cal('pas', 1, u); break; case 'sek': cal('sek', o.guc, u); break; case 'tok': cal('tok', 1, u); break; case 'direk': cal('direk', 1, u); ui.duyuru('Taştan döndü!', '', 1.2); break;
-    case 'gol': cal('gol'); kam.sars = 1; { const t = w.oyun.top; og.patlat(t.x, .4, t.z, [0xffffff, o.takim ? 0xf59a3a : 0x4fa3f0, 0xffd45c], 34, 4); } ui.duyuru('GOOOL!', o.kendi ? `${kimde(o.kim)} kendi kalesine attı` : `${kimde(o.kim)} ${o.kim === BEN ? 'attın' : 'attı'}`, 2.3); w.oyun.cocuklar.forEach((_, i) => { if (i !== BEN && Math.random() < .6) ui.balon(i, rs(takim(i) === o.takim ? LAF.golSevinc : LAF.golUzul)); }); break;
+    case 'sut': cal('sut', o.guc, u); og.patlat(o.x, .05, o.z, [0xcdb488, 0xb79c6c], 7, 1.1); break; case 'pas': cal('pas', 1, u); break; case 'dokun': cal('dokun', 1, u); break; case 'kontrol': cal('dokun', 1.6, u); break; case 'kapti': cal('pas', .8, u); if (o.kim === BEN) ui.duyuru(o.kayarak ? 'Kayarak aldın!' : 'Kaptın!', '', .9); break;
+    case 'kay': cal('kay', 1, u); og.patlat(o.x, .05, o.z, [0xcdb488, 0xb79c6c, 0xe0cda0], 16, 1.8); break; case 'uzan': cal('kay', .6, u); og.patlat(o.x, .05, o.z, [0xcdb488, 0xb79c6c], 10, 1.4); break; case 'kurtardi': cal('tok', 1.4, u); ui.duyuru('Kurtardı!', kimde(o.kim), 1.2); break;
+    case 'calim': cal('adim', 2, u); break; case 'calimYedi': if (o.kimden === BEN) ui.duyuru('Çalımladın!', '', 1); ui.balon(o.kim, 'Hoppala!', 1.2); break; case 'carpti': cal('tok', .8, u); ui.balon(o.kime, rs(['Ah!', 'Yavaş ya!', 'Topa gelsene!']), 1.3); break; case 'sek': cal('sek', o.guc, u); break; case 'tok': cal('tok', 1, u); break; case 'direk': cal('direk', 1, u); ui.duyuru('Taştan döndü!', '', 1.2); break;
+    case 'gol': cal('gol'); kam.sars = 1; agir = 1.1; { const t = w.oyun.top; og.patlat(t.x, .4, t.z, [0xffffff, o.takim ? 0xf59a3a : 0x4fa3f0, 0xffd45c], 34, 4); } ui.duyuru('GOOOL!', o.kendi ? `${kimde(o.kim)} kendi kalesine attı` : `${kimde(o.kim)} ${o.kim === BEN ? 'attın' : 'attı'}`, 2.3); w.oyun.cocuklar.forEach((_, i) => { if (i !== BEN && Math.random() < .6) ui.balon(i, rs(takim(i) === o.takim ? LAF.golSevinc : LAF.golUzul)); }); break;
     case 'korner': ui.duyuru('Korner!', `${o.takim ? 'Turuncu' : 'Mavi'} takım: ${o.sayi}. korner${o.sayi === 2 ? ', bir daha olursa penaltı' : ''}`, 1.8); break; case 'penalti': ui.duyuru('3 korner 1 penaltı!', o.kim === BEN ? 'Fareyle nişan al, basılı tut, bırak' : `${kimde(o.kim)} atıyor`, 2.6); kamYon(); break;
     case 'aut': ui.duyuru('Aut', '', .9); break; case 'tac': ui.duyuru('Taç', o.takim ? 'Turuncu kullanıyor' : 'Mavi kullanıyor', 1); break; case 'duvar': ui.duyuru('Top duvarı aştı!', `Atan alır: ${kimde(o.kim)}`, 2.6); ui.balon(o.kim, 'Tamam, ben alıyorum…', 2.6); cal('uzul'); break;
-    case 'sonGol': cal('cagri'); ui.duyuru('Son golü atan kazanır!', 'Hoca kapıda bekliyor', 3); break; case 'bakkal': cal('tok', 1, u); ui.balon('bakkal', 'Cama dikkat, çocuklar!', 2.6); break; case 'dede': cal('tok', 1, u); ui.balon('dede', 'Hoop, top bana geldi!', 2.6); break;
+    case 'sonGol': cal('cagri'); ui.duyuru('Son golü atan kazanır!', 'Hoca kapıda bekliyor', 3); break; case 'bakkal': cal('tok', 1, u); hocaKizsin(w); ui.balon('bakkal', 'Cama dikkat, çocuklar!', 2.6); break; case 'dede': cal('tok', 1, u); ui.balon('dede', 'Hoop, top bana geldi!', 2.6); break;
     case 'tartisma': ui.duyuru('Gol mü, değil mi?', 'Sol tıka üst üste bas, bağır!', 4); break; case 'bagir': cal('bagir', .7); ui.balon(o.kim, o.gol ? 'GOL!' : 'DEĞİL!', .5); break; case 'karar': ui.temizle(); if (!o.gol) ui.duyuru('Gol değil!', 'Çok bağıran haklı çıktı', 1.8); break;
     case 'turBasi': turDuyur(); break; case 'say': cal('say'); break; case 'onumArkam': cal('basla'); ui.duyuru('Önüm arkam sağım solum sobe!', w.oyun.ebe === BEN ? 'Bul, yakından bak, ismini bağır' : 'Ebe geliyor, tanınma!', 2.4); if (w.oyun.ebe === BEN) { girdi.yaw = 0; kam.sifirla(); } break;
     case 'kilik': cal('kilik', 1, u); if (o.kim === BEN) ui.duyuru({ takke: 'Takke değişti', yelek: 'Yelek değişti', terlik: 'Terlik değişti' }[o.parca], '', .9); break; case 'takas': cal('kilik', 1, u); if (o.kim === BEN) ui.duyuru('Kılık takası!', `${ad(o.diger)} ile değiştin`, 1.3); break; case 'saskin': cal('adim'); if (o.kim === BEN) ui.duyuru('Şaşırtma kuruldu', 'Ebe buna bağırırsa çanak çömlek patlar', 1.6); break;
@@ -79,8 +81,10 @@ function olay(o) {
 function siraDuyur(i) { if (i === BEN) { ui.duyuru('Sıra sende', 'Basılı tut, bırakınca atar', 1.6); cal('basla'); } kamYon(); }
 function turDuyur() { const o = w.oyun; isimler = [0, 1, 2, 3].filter(i => i !== o.ebe); if (o.ebe === BEN) ui.duyuru('Ebe sensin', 'Yüze bak, kıyafete aldanma', 2.4); else ui.duyuru(`Ebe: ${ad(o.ebe)}`, 'Askıdan kılık değiştir, saklan!', 3); kamYon(); }
 /** Oyuna göre kameranın baktığı yön */
-function kamYon() { const o = w.oyun; if (!o) return; const c = o.cocuklar[BEN]; if (o.ad === 'misket') { girdi.yaw = Math.atan2(NOKTA.misket.x - c.hx, NOKTA.misket.z - c.hz); girdi.pitch = o.sira === BEN ? .4 : .42; } else if (o.ad === 'mac') { girdi.yaw = Math.PI / 2; girdi.pitch = .3; } else { girdi.yaw = o.ebe === BEN ? 0 : Math.PI * .5 * (Math.random() < .5 ? 1 : -1); girdi.pitch = .25; } }
+function kamYon() { const o = w.oyun; if (!o) return; const c = o.cocuklar[BEN]; if (o.ad === 'misket' && o.faz === 'cizgi') { girdi.yaw = 0; girdi.pitch = .4; } else if (o.ad === 'misket') { girdi.yaw = Math.atan2(NOKTA.misket.x - c.hx, NOKTA.misket.z - c.hz); girdi.pitch = o.sira === BEN ? .4 : .42; } else if (o.ad === 'mac') { girdi.yaw = Math.PI / 2; girdi.pitch = .3; } else { girdi.yaw = o.ebe === BEN ? 0 : Math.PI * .5 * (Math.random() < .5 ? 1 : -1); girdi.pitch = .25; } }
 
+/** Ekran dışındaki topun yönünü kenarda gösterir */
+function yonOku(p) { v3.set(p.x, p.y, p.z).project(kam.k); const arka = v3.z > 1; let x = v3.x * (arka ? -1 : 1), y = v3.y * (arka ? -1 : 1); if (!arka && Math.abs(x) < .97 && Math.abs(y) < .95) return null; if (arka) y = -Math.abs(y) - .3; const m = Math.max(Math.abs(x) / .92, Math.abs(y) / .8, .001); x /= m; y /= m; return { x: (x + 1) / 2 * innerWidth, y: (1 - y) / 2 * innerHeight, aci: Math.atan2(x, y) }; }
 function simAdim(g) {
   teneffusAdim(w, g, ADIM); const l = w.olaylar; w.olaylar = []; for (const o of l) olay(o);
 }
@@ -88,21 +92,24 @@ const ayak = (cs, dt) => { const b = cs[BEN]; cs.forEach((c, i) => { const v = M
 
 function ciz(dt) {
   const cs = gorunen(w), ben = cs[BEN], o = w.oyun, t = performance.now() / 1000;
-  cocukG.forEach((g, i) => { g.guncelle(dt, cs[i]); g.grup.visible = true; }); diger.hoca.guncelle(dt, w.hoca); diger.kedi.guncelle(dt, w.kedi); diger.dede.guncelle(dt, w.dede); diger.bakkal.guncelle(dt, w.bakkal); for (const m of mekan) m.guncelle?.(dt, t);
-  og.guncelle(dt, w, BEN);
+  cocukG.forEach((g, i) => { const c = cs[i]; g.guncelle(dt, c.z < -10.2 && c.kilik ? { ...c, kilik: { ...c.kilik, terlik: -1 } } : c); g.grup.visible = true; /* camide terlik çıkar */ }); diger.hoca.guncelle(dt, w.hoca); diger.kedi.guncelle(dt, w.kedi); diger.dede.guncelle(dt, w.dede); diger.bakkal.guncelle(dt, w.bakkal); for (const m of mekan) m.guncelle?.(dt, t);
+  og.guncelle(dt, w, BEN, kam.k.position);
   if (!basladi) { menuAci += dt * .06; const r = 15; kam.k.position.set(Math.sin(menuAci + 2.6) * r, 7.5, 6 + Math.cos(menuAci + 2.6) * r * .9 + 4); kam.k.lookAt(0, 2.2, -4); }
   else {
     if (o?.ad === 'misket' && o.sira === BEN && o.faz === 'nisan') { const m = Math.atan2(NOKTA.misket.x - ben.x, NOKTA.misket.z - ben.z), f = Math.atan2(Math.sin(girdi.yaw - m), Math.cos(girdi.yaw - m)); girdi.yaw = m + Math.max(-.9, Math.min(.9, f)); }
-    const mk = o?.ad === 'misket'; girdi.hassas = mk ? .45 : 1; const mn = mk && o.sira === BEN && o.faz === 'nisan'; kam.uzak = mk ? 2 : o?.ad === 'mac' ? 5 : o?.ad === 'saklambac' && o.ebe === BEN ? 2.7 : 3.6; kam.yuk = mn ? 1.85 : 1.35; kam.omuz = o?.ad === 'saklambac' && o.ebe === BEN ? -.45 : mn ? -.62 : 0;
-    kam.guncelle(dt, ben, girdi.yaw, girdi.pitch); cocukG[BEN].grup.visible = !kam.yakin;
+    const mk = o?.ad === 'misket'; girdi.hassas = mk ? .45 : 1; const mn = mk && (o.faz === 'cizgi' || o.sira === BEN && o.faz === 'nisan'); kam.uzak = mk ? 2 : o?.ad === 'mac' ? 5.4 : o?.ad === 'saklambac' && o.ebe === BEN ? 2.7 : 3.6; kam.yuk = mn ? 1.85 : o?.ad === 'mac' ? 1.75 : 1.35; kam.omuz = o?.ad === 'saklambac' && o.ebe === BEN ? -.45 : mn ? -.95 : 0; kam.fov = mn && !(o.faz === 'cizgi' && o.cizgi[BEN].top) ? 41 : 58;
+    kam.guncelle(dt, ben, girdi.yaw, girdi.pitch, o?.ad === 'mac' && o.top.y > -1 ? o.top : null);
+    // misket yuvarlanırken kamera dairenin yanına iner
+    const cz = mk && o.faz === 'cizgi', yuv = mk && (cz ? o.cizgi[BEN].top : o.faz !== 'bitti' && !(o.faz === 'nisan' && o.sira === BEN)), mz = NOKTA.misket.z + (cz ? .7 : 0); yakinCekim += ((yuv ? 1 : 0) - yakinCekim) * (dene ? 1 : 1 - Math.exp(-dt * 4)); if (mk && yakinCekim > .01) { const a = cz ? .7 : o.aci[o.sira] + .8, h = new THREE.Vector3(NOKTA.misket.x + Math.sin(a) * 2, o.faz === 'nisan' ? 1.45 : 1.05, mz + Math.cos(a) * 2), q = kam.k.quaternion.clone(); kam.k.position.lerp(h, yakinCekim); kam.k.lookAt(NOKTA.misket.x, .1, mz); kam.k.quaternion.slerp(q, 1 - yakinCekim); }
+    cocukG[BEN].grup.visible = !kam.yakin;
   }
-  const e = basladi && !durdu && !ui.ekranAcik ? etkilesimBul(w) : null; ui.guncelle(dt, w, BEN, cs, izdus, e?.yazi, { basladi, isimler }); cizer.render(sahne, kam.k);
+  const e = basladi && !durdu && !ui.ekranAcik ? etkilesimBul(w) : null; ui.guncelle(dt, w, BEN, cs, izdus, e?.yazi, { basladi, isimler, yonOku }); cizer.render(sahne, kam.k);
 }
-let son = performance.now(), olcu = Math.min(devicePixelRatio, 1.75), sayK = 0, sayT = 0, kareNo = 0;
+let yakinCekim = 0; let son = performance.now(), olcu = Math.min(devicePixelRatio, 1.75), ust = olcu, iyi = 0, sayK = 0, sayT = 0, kareNo = 0;
 // Yavaş bilgisayarda çözünürlüğü kendiliğinden düşürür, gölgeyi iki karede bir çizer
 function hizAyari(ms) {
   if (ms > 200 || document.hidden) return; sayK++; sayT += ms; if (sayT < 1500) return; const fps = 1000 * sayK / sayT; sayK = sayT = 0;
-  if (fps < 50 && olcu > .7) { olcu = Math.max(.7, olcu * .85); cizer.setPixelRatio(olcu); boyut(); }
+  if (fps < 45 && olcu > .8) { olcu = Math.max(.8, olcu * .88); cizer.setPixelRatio(olcu); boyut(); iyi = 0; } else if (fps > 57 && olcu < ust && ++iyi > 5) { olcu = Math.min(ust, olcu * 1.1); cizer.setPixelRatio(olcu); boyut(); iyi = 0; }
 }
 cizer.shadowMap.autoUpdate = false;
 function kare(z) {
@@ -110,7 +117,7 @@ function kare(z) {
   const dt = Math.min(.1, (z - son) / 1000); son = z;
   if (basladi && !durdu && !gecis) {
     if (zilSay > 0 && (zilSay -= dt) <= 0) zilCal(w);
-    const g = girdi.acik ? girdi.oku(dt, w.oyun?.ad === 'saklambac' && w.oyun.ebe === BEN ? isimler : null) : bosGirdi(); birikim += dt; while (birikim >= ADIM && !durdu) { simAdim(g); birikim -= ADIM; } if (durdu) birikim = 0;
+    const g = girdi.acik ? girdi.oku(dt, w.oyun?.ad === 'saklambac' && w.oyun.ebe === BEN ? isimler : null) : bosGirdi(); birikim += dt * (agir > 0 ? .35 : 1); agir = Math.max(0, agir - dt); while (birikim >= ADIM && !durdu) { simAdim(g); birikim -= ADIM; } if (durdu) birikim = 0;
     const cs = gorunen(w); ayak(cs, dt); ortamGuncelle(cs[BEN], dt);
   }
   ciz(dt); requestAnimationFrame(kare);

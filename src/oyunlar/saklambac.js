@@ -21,7 +21,7 @@ function turKur(d) {
   for (let i = 0; i < 10; i++) { const c = d.cocuklar[i]; c.kilik = { takke: i, yelek: i, terlik: i }; c.kikir = 0; c.poz = 'normal'; c.comel = false; }
   for (let i = 0; i < d.n; i++) {
     const c = d.cocuklar[i], a = -0.9 + i * 0.6; c.x = SOBE.x + Math.sin(a) * 2.6; c.z = SOBE.z + 1 + Math.cos(a) * 1.6; c.yon = Math.PI; c.vx = c.vz = 0;
-    if (i !== d.ebe) d.durum[i] = { hal: 'sakli', hareketsiz: 0, nefes: 1, saskinHak: 2, uzaklasti: false };
+    if (i !== d.ebe) d.durum[i] = { hal: 'sakli', hareketsiz: 0, nefes: 1, saskinHak: 2, uzaklasti: false, taninma: 0, takasBekle: 0 };
   }
   sayimBasla(d, d.insanlar.includes(d.ebe) ? SAY_OYUNCU : SAY); d.olaylar.push({ tur: 'turBasi', ebe: d.ebe, no: d.tur });
 }
@@ -66,7 +66,7 @@ export function adim(d, girdiler, dt) {
       if (q) { sakliAdim(d, i, c, q, g, o, dt); if (c.poz === 'otur') { if (Math.hypot(g.yonX, g.yonZ) > .2) c.poz = 'normal'; else g = { ...g, yonX: 0, yonZ: 0 }; } }
       yurut(c, g, dt, 1);
     }
-    o.etkilesim = g.etkilesim; o.ikincil = g.ikincil; o.isim = g.isim;
+    o.etkilesim = g.etkilesim; o.otur = g.otur; o.ikincil = g.ikincil; o.isim = g.isim;
   }
   ayir(d.cocuklar); if (d.faz !== 'ara') { if (d.faz === 'say') { e.x = SOBE.x; e.z = SOBE.z; } if (d.kalan <= 0) turBitir(d); return; }
   // sobe yarışı
@@ -74,7 +74,7 @@ export function adim(d, girdiler, dt) {
   if (d.kovala) {
     const h = d.cocuklar[d.kovala.id]; d.kovala.sure += dt;
     if (sobe(h) && !(sobe(e) && Math.hypot(e.x - SOBE.x, e.z - SOBE.z) < Math.hypot(h.x - SOBE.x, h.z - SOBE.z))) kurtul(d, d.kovala.id);
-    else if (sobe(e)) { const id = d.kovala.id; d.durum[id].hal = 'sobelendi'; d.puan[d.ebe] += 2; d.kovala = null; h.poz = 'uzul'; h.x = SOBE.x + 3 + Object.values(d.durum).filter(q => q.hal !== 'sakli').length * .7; h.z = 5.2; h.yon = Math.PI; d.olaylar.push({ tur: 'sobelendi', kim: id, ebe: d.ebe }); }
+    else if (sobe(e)) { const id = d.kovala.id; d.durum[id].hal = 'sobelendi'; d.puan[d.ebe] += 1; d.kovala = null; h.poz = 'uzul'; h.x = SOBE.x + 3 + Object.values(d.durum).filter(q => q.hal !== 'sakli').length * .7; h.z = 5.2; h.yon = Math.PI; d.olaylar.push({ tur: 'sobelendi', kim: id, ebe: d.ebe }); }
     else if (d.kovala.sure > 22) { d.kovala = null; }
   }
   for (const i of saklananlar(d)) { const c = d.cocuklar[i], q = d.durum[i]; if (Math.hypot(c.x - SOBE.x, c.z - SOBE.z) > 5) q.uzaklasti = true; if (q.uzaklasti && sobe(c)) kurtul(d, i); }
@@ -84,12 +84,12 @@ function kurtul(d, id) { const c = d.cocuklar[id]; d.durum[id].hal = 'kurtuldu';
 function turBitir(d) { for (const i of saklananlar(d)) { d.puan[i] += 1; d.cocuklar[i].poz = 'sevin'; d.durum[i].hal = 'bulunamadi'; } for (const c of d.cocuklar) c.kikir = 0; d.kovala = null; d.cocuklar[d.ebe].poz = 'normal'; d.faz = 'turSonu'; d.fazSure = 0; d.olaylar.push({ tur: 'turSonu' }); }
 function ipucu(d) { const s = saklananlar(d); if (!s.length) return; const i = s[Math.floor(d.r() * s.length)], c = d.cocuklar[i]; d.seriPatlama = 0; d.olaylar.push({ tur: 'ipucu', x: c.x, z: c.z, yer: c.z > 7 ? 'dış avluda' : c.z < -7 ? 'son cemaat yerinde' : 'iç avluda' }); d.ipucuYer = { x: c.x, z: c.z }; }
 function sakliAdim(d, i, c, q, g, o, dt) {
-  const kovalaniyor = d.kovala?.id === i;
-  if (g.etkilesim && !o.etkilesim && !kovalaniyor) {
+  const kovalaniyor = d.kovala?.id === i; q.takasBekle = Math.max(0, q.takasBekle - dt);
+  if (g.otur && !o.otur && !kovalaniyor) c.poz = c.poz === 'otur' ? 'normal' : 'otur';
+  if (g.etkilesim && !o.etkilesim && !kovalaniyor && !q.takasBekle) {
     const ark = yakinArkadas(d, i), a = yakinAski(d, c);
-    if (a) { const p = PARCA[a.sira++ % 3]; [a.kilik[p], c.kilik[p]] = [c.kilik[p], a.kilik[p]]; d.olaylar.push({ tur: 'kilik', kim: i, parca: p, x: c.x, z: c.z }); }
-    else if (ark >= 0) { const k = d.cocuklar[ark]; [k.kilik, c.kilik] = [c.kilik, k.kilik]; d.olaylar.push({ tur: 'takas', kim: i, diger: ark, x: c.x, z: c.z }); }
-    else c.poz = c.poz === 'otur' ? 'normal' : 'otur';
+    if (a) { q.takasBekle = .35; const p = PARCA[a.sira++ % 3]; [a.kilik[p], c.kilik[p]] = [c.kilik[p], a.kilik[p]]; d.olaylar.push({ tur: 'kilik', kim: i, parca: p, x: c.x, z: c.z }); }
+    else if (ark >= 0) { q.takasBekle = 1; const k = d.cocuklar[ark]; [k.kilik, c.kilik] = [c.kilik, k.kilik]; d.olaylar.push({ tur: 'takas', kim: i, diger: ark, x: c.x, z: c.z }); }
   }
   if (g.ikincil && !o.ikincil && q.saskinHak > 0) {
     const p = c.kilik.terlik >= 0 ? 'terlik' : c.kilik.takke >= 0 ? 'takke' : null;

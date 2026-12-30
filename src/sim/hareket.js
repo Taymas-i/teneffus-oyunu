@@ -1,6 +1,7 @@
 import { ENGEL } from './harita.js';
+import { ANIM } from '../sozlesme.js';
 
-export const YARICAP = 0.26, YURU = 2.4, KOS = 4.6, COMEL = 1.1;
+export const YARICAP = 0.26, YURU = 2.5, KOS = 5, COMEL = 1.1;
 
 export const aciFark = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const mesafe = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -26,16 +27,30 @@ export function carpis(p, r = YARICAP, engeller = ENGEL, minH = 0) {
   return n;
 }
 
-/** Bir çocuğu girdiye göre yürütür. */
-export function yurut(c, g, dt, carpan = 1) {
+/** Tek seferlik hareketi ilerletir; bitince null. */
+export function animAdim(c, dt) { const a = c.anim; if (a && (a.t += dt) >= a.sure) c.anim = null; }
+export function animBasla(c, ad, ek) { c.anim = { ad, t: 0, sure: ANIM[ad], ...ek }; }
+
+/** Bir çocuğu girdiye göre yürütür: ivme, fren, hıza göre dönüş, depar nefesi.
+ *  carpan: hız çarpanı. ivme: hızlanma çarpanı (kaygan ya da top ayaktayken düşer). */
+export function yurut(c, g, dt, carpan = 1, ivme = 1) {
   let x = g.yonX, z = g.yonZ; const m = Math.hypot(x, z);
   if (m > 1) { x /= m; z /= m; }
   c.comel = !!g.comel;
-  const hiz = (c.comel ? COMEL : g.kos ? KOS : YURU) * carpan, y = 1 - Math.exp(-dt * 12);
-  c.vx += (x * hiz - c.vx) * y; c.vz += (z * hiz - c.vz) * y;
+  // nefes: depar 7 sn sürer, bitince toparlanana kadar koşulamaz
+  if (c.nefes === undefined) c.nefes = 1;
+  const kosuyor = g.kos && m > 0.1 && !c.comel && !c.yorgun;
+  c.nefes = Math.max(0, Math.min(1, c.nefes + dt * (kosuyor ? -1 / 7 : m > 0.1 ? 1 / 9 : 1 / 5)));
+  if (c.nefes <= 0) c.yorgun = true; else if (c.nefes > 0.3) c.yorgun = false;
+  c.kosuyor = kosuyor;
+  const hiz = (c.comel ? COMEL : kosuyor ? KOS : YURU) * carpan, hx = x * hiz, hz = z * hiz, v = Math.hypot(c.vx, c.vz);
+  // hedef hıza sınırlı ivmeyle: ters dönüşte önce fren yapılır
+  const dx = hx - c.vx, dz = hz - c.vz, f = Math.hypot(dx, dz), ters = c.vx * hx + c.vz * hz < 0 || m < 0.05;
+  const a = (ters ? 17 : v < 2 ? 15 : 9) * ivme * dt, k = f > a ? a / f : 1;
+  c.vx += dx * k; c.vz += dz * k; c.fren = ters && v > 3;
   c.x += c.vx * dt; c.z += c.vz * dt;
-  if (m > 0.05) c.yon += aciFark(c.yon, Math.atan2(x, z)) * (1 - Math.exp(-dt * 14));
-  carpis(c);
+  if (m > 0.05) { const d = (v > 3.4 ? 8 : 13) * dt, u = aciFark(c.yon, Math.atan2(x, z)); c.yon += Math.max(-d, Math.min(d, u * Math.min(1, dt * 16))); }
+  carpis(c); animAdim(c, dt);
 }
 
 /** Çocuklar iç içe geçmesin */

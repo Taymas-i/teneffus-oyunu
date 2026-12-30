@@ -22,22 +22,23 @@ function saklanan(d, id, b, r, dt) {
   if (b.adim === 'aski') { if (d.faz !== 'say' || d.say < 7) { b.adim = 'yer'; return g; } if (b.yuru.git(c, b.aski, g, dt, 1)) { if (b.t <= 0) { b.t = 0.5; g.etkilesim = true; if (--b.degis < 0) b.adim = 'yer'; } } return g; }
   if (b.adim === 'yer') { if (b.yuru.git(c, b.yer, g, dt, 0.35)) { b.adim = 'sakli'; b.oturdu = false; if (b.saskin && !b.kalabalik) g.ikincil = true; } return g; }
   if (b.adim === 'kos') { b.yuru.git(c, SOBE, g, dt, 0.3); const eb = uz(e, SOBE); if (eb < uz(c, SOBE) - 1 && gorur(e, c, 9) && uz(c, SOBE) > 5) { b.adim = 'yer'; b.yer = sec(r, SAKLAN); b.cesaret = 10 + r() * 12; } return g; }
-  g.kos = q.hareketsiz > 7 && (b.tut ??= r() < 0.75); if (b.kalabalik) { if (c.poz !== 'otur' && !b.oturdu) { g.etkilesim = b.basti = !b.basti; if (c.poz === 'otur') b.oturdu = true; } } else g.comel = true;
+  g.kos = q.hareketsiz > 7 && (b.tut ??= r() < 0.75); if (b.kalabalik) { if (c.poz !== 'otur' && !b.oturdu) { g.otur = true; b.oturdu = true; } } else g.comel = true;
   if (d.faz === 'ara') { b.cesaret -= dt; if (b.cesaret < 0 && uz(e, SOBE) > uz(c, SOBE) + 2.5) b.adim = 'kos'; }
   return g;
 }
 function ebe(d, id, b, r, dt) {
-  const g = bosGirdi(), c = d.cocuklar[id]; g.bakis = c.yon; if (d.faz !== 'ara') { b.tani = {}; b.rota = null; return g; }
+  const g = bosGirdi(), c = d.cocuklar[id]; g.bakis = c.yon; if (d.faz !== 'ara') { b.tani = {}; b.rota = null; for (const q of Object.values(d.durum)) q.taninma = 0; return g; }
   if (d.kovala) { b.yuru.git(c, SOBE, g, dt, 0.3); g.kos = true; return g; }
   b.tani ??= {}; b.aday ??= {}; b.dusun = Math.max(0, (b.dusun || 0) - dt);
   for (const o of d.olaylar) if (o.tur === 'kikir' && uz(o, c) < 11) { b.git = { x: o.x + (r() - .5), z: o.z + (r() - .5) }; } else if (o.tur === 'ipucu') b.git = { x: o.x, z: o.z };
+  for (const i of saklananlar(d)) if (b.tani[i] && b.tani[i] < 1.5) { b.tani[i] = Math.max(0, b.tani[i] - dt * .12); d.durum[i].taninma = Math.min(1, b.tani[i] / 1.5); } // gözden kaybolanı unutur
   const kalan = saklananlar(d); let bak = null, bm = 1e9;
   d.cocuklar.forEach((o, i) => { // yüzünü ne kadar yakından ve uzun gördüyse o kadar tanır
     if (i === id || (d.durum[i] && d.durum[i].hal !== 'sakli') || b.tani[i] > 9) return; const m = uz(o, c);
     if (m > 12 || Math.abs(aciFark(c.yon, Math.atan2(o.x - c.x, o.z - c.z))) > 1.05 || !gorur(c, o, 12)) return;
     b.tani[i] = (b.tani[i] || 0) + dt * Math.max(0.06, (9 - m) / 6) * (o.poz === 'otur' ? .6 : 1);
     if (m < bm) { bm = m; bak = i; }
-    const t = b.tani[i];
+    const t = b.tani[i]; if (d.durum[i]) d.durum[i].taninma = Math.min(1, t / 1.5); // saklanan bunu ekranda görür
     if (t > 1.5) { if (i >= d.n) b.tani[i] = 10; else { bagir(o, i); } } // tanıdı
     else if (t > 0.35 && !b.aday[i]) { b.aday[i] = 1; const y = o.kilik.yelek; if (kalan.includes(y) && r() < 0.5) bagir(o, y); } // kıyafete aldandı
   });

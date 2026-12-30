@@ -1,7 +1,7 @@
 // Zilden zile akış: ders -> serbest avlu -> oyunlar -> hoca çağırır -> özet. Ekranı bilmez.
 import { yeniCocuk, bosGirdi, COCUKLAR } from '../sozlesme.js';
 import { NOKTA, RAHLELER, TAKILMA } from './harita.js';
-import { yurut, ayir, aciFark } from './hareket.js';
+import { yurut, ayir, aciFark, animBasla } from './hareket.js';
 import { Yuruyucu } from './yol.js';
 import { rastgele } from './rastgele.js';
 import { avluBot } from '../bot/avlu.js';
@@ -44,7 +44,7 @@ function oyunBitir(w, yarim) {
   const o = w.oyun, m = OYUNLAR[w.oyunAd].m; if (!yarim) { const s = m.sonuc(o), i = w.insan; w.sonuc = { ...s, oyun: w.oyunAd };
     if (w.oyunAd === 'misket') w.ozet.misket += o.puan[i]; if (w.oyunAd === 'mac') w.ozet.gol += o.goller[i]; if (w.oyunAd === 'saklambac') w.ozet.sobe += o.puan[i];
     const kazandi = w.oyunAd === 'mac' ? s.takim === mac.takim(i) : s.puan[i] === Math.max(...Object.values(s.puan)); w.sonuc.kazandi = kazandi; if (kazandi) w.ozet.birincilik++; w.ozet.oyunlar.push({ ad: s.baslik, kazandi, puan: s.puan[i], birim: s.birim }); }
-  for (const c of o.cocuklar) { const h = w.cocuklar[c.id]; Object.assign(h, { x: c.x, z: c.z, yon: c.yon, vx: 0, vz: 0, poz: 'normal', comel: false, kikir: 0, konus: false }); h.kilik = { takke: c.id, yelek: c.id, terlik: c.id }; w.bellek[c.id] = {}; }
+  for (const c of o.cocuklar) { const h = w.cocuklar[c.id]; Object.assign(h, { x: c.x, z: c.z, y: 0, yon: c.yon, vx: 0, vz: 0, poz: 'normal', anim: null, bak: null, comel: false, kikir: 0, konus: false }); h.kilik = { takke: c.id, yelek: c.id, terlik: c.id }; w.bellek[c.id] = {}; }
   w.oyun = null; w.oyunAd = null; if (yarim) serbesteDon(w); else modGec(w, 'sonuc');
 }
 export function serbesteDon(w) { modGec(w, w.kalan <= 0 ? 'cagri' : 'serbest'); if (w.kalan <= 0) w.olaylar.push({ tur: 'cagri' }); }
@@ -53,12 +53,12 @@ export const oyunuBirak = w => { if (w.mod === 'oyun') oyunBitir(w, true); };
 export const gorunen = w => w.oyun ? w.cocuklar.map((c, i) => w.oyun.cocuklar[i] || c) : w.cocuklar;
 
 export function teneffusAdim(w, girdi, dt) {
-  w.sure += dt; w.modSure += dt; if (w.mod !== 'ders' && w.mod !== 'ozet') w.kalan -= dt;
+  w.sure += dt; w.modSure += dt; if (w.mod !== 'ders' && w.mod !== 'ozet' && w.mod !== 'sonuc') w.kalan -= dt;
   const ben = w.cocuklar[w.insan], o = w.once; w.islak = Math.max(0, w.islak - dt);
   if (w.mod === 'oyun') {
     const O = OYUNLAR[w.oyunAd], g = [0, 1, 2, 3].map(i => i === w.insan ? girdi : O.bot(w.oyun, i, w.botBellek[i], w.r, dt));
     w.oyun.olaylar.length = 0; O.m.adim(w.oyun, g, dt); for (const e of w.oyun.olaylar) w.olaylar.push(e);
-    if (w.kalan <= 0 && w.oyunAd === 'mac' && !w.oyun.sonGol && w.oyun.faz === 'oyun') w.oyun.kalan = Math.min(w.oyun.kalan, 0.01);
+    if (w.kalan <= 0 && w.oyunAd === 'mac' ) mac.hocaCagir(w.oyun);
     if (O.m.bittiMi(w.oyun)) oyunBitir(w, false);
   } else if (w.mod === 'serbest' || w.mod === 'cagri') {
     let g = girdi; if (ben.poz === 'otur' || ben.poz === 'el') { if (Math.hypot(g.yonX, g.yonZ) > .2) ben.poz = 'normal'; }
@@ -67,12 +67,14 @@ export function teneffusAdim(w, girdi, dt) {
       const e = etkilesimBul(w);
       if (e?.tur === 'oyun') { o.etkilesim = true; oyunBaslat(w, e.oyun); return; }
       if (e) { w.olaylar.push({ ...e, tur: 'e_' + e.tur }); if (e.tur === 'su') { w.ozet.suIcti++; w.islak = 1; } if (e.tur === 'bakkal') w.ozet.meybuz++; if (e.tur === 'kedi') { w.ozet.kedi++; w.kedi.bekle = 5; w.kedi.poz = 'otur'; } if (e.tur === 'hoca' || e.tur === 'cocuk') { ben.poz = 'el'; ben.elSure = 1.4; const h = e.tur === 'hoca' ? w.hoca : w.cocuklar[e.id]; h.poz = 'el'; h.bak = 1.6; if (e.id) { w.bellek[e.id].bekle = 2.4; w.bellek[e.id].otur = false; } } }
-      else if (w.mod === 'serbest') ben.poz = ben.poz === 'otur' ? 'normal' : 'otur';
     }
+    if (g.otur && !o.otur) ben.poz = ben.poz === 'otur' ? 'normal' : 'otur';
+    if (g.eylem && !o.eylem && !ben.y && ben.poz !== 'otur' && ben.z > -10) { ben.vy = 3.1; ben.y = .01; animBasla(ben, 'zipla'); w.olaylar.push({ tur: 'zipla' }); }
+    if (ben.y > 0) { ben.vy -= 9.8 * dt; ben.y = Math.max(0, ben.y + ben.vy * dt); if (!ben.y) w.olaylar.push({ tur: 'kondu' }); }
     if (w.mod === 'serbest' && w.kalan <= 0) serbesteDon(w);
     if (w.mod === 'cagri' && (ben.z < -11 || w.modSure > 60)) modGec(w, 'ozet');
   }
-  o.etkilesim = girdi.etkilesim;
+  o.etkilesim = girdi.etkilesim; o.otur = girdi.otur; o.eylem = girdi.eylem;
   // avludakiler
   const mesgul = i => w.oyun && w.oyun.cocuklar[i];
   if (w.mod !== 'ders') for (let i = 0; i < 10; i++) { if (i === w.insan || mesgul(i)) continue; const c = w.cocuklar[i], b = w.bellek[i]; let g;
