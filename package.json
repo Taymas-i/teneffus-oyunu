@@ -1,0 +1,1 @@
+{ "name": "teneffus-oyunu", "private": true, "type": "module", "scripts": { "start": "node sunucu.js", "test": "node --test" } }

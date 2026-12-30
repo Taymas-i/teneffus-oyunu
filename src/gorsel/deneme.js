@@ -1,0 +1,2 @@
+import * as THREE from 'three'; import { kutu, mal, sabitle } from './ortak.js'; import { ENGEL } from '../sim/harita.js';
+export function engelYap() { const g = new THREE.Group(); for (const e of ENGEL) g.add(e.t === 'k' ? kutu(mal(0xd8c7a0), (e.x0 + e.x1) / 2, e.h / 2, (e.z0 + e.z1) / 2, e.x1 - e.x0, e.h, e.z1 - e.z0) : kutu(mal(0x5a9a5a), e.x, e.h / 2, e.z, e.r * 1.7, e.h, e.r * 1.7)); return { grup: sabitle(g) }; }

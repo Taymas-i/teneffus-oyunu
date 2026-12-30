@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Önizleme</title><style>body{margin:0;overflow:hidden;background:#333}canvas{display:block;width:100vw;height:100vh}#h{position:fixed;left:8px;top:8px;color:#fff;background:#a00;font:14px monospace;white-space:pre-wrap}</style>
+<canvas id="t"></canvas><div id="h"></div>
+<script>addEventListener('error',e=>h.textContent+=e.message+'\n');addEventListener('unhandledrejection',e=>h.textContent+=(e.reason?.stack||e.reason)+'\n')</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script type="module">
+// onizleme.html?m=mekan/cami.js,mekan/avlu.js&f=camiYap,avluYap&k=x,y,z (kamera)&b=x,y,z (bakış)&t=saniye
+// Dışa verilen her işlev () => { grup, guncelle?(dt, t) } döndürmeli. &fov=60
+import * as THREE from 'three'; import { isikKur, cizerKur } from './src/gorsel/isik.js';
+const q = new URLSearchParams(location.search), v = (a, d) => (q.get(a) || d).split(',').map(Number);
+const c = cizerKur(document.getElementById('t')); c.setPixelRatio(1); c.setSize(innerWidth, innerHeight, false);
+const s = new THREE.Scene(); isikKur(s); const k = new THREE.PerspectiveCamera(+q.get('fov') || 60, innerWidth / innerHeight, 0.1, 250);
+k.position.set(...v('k', '0,3,8')); k.lookAt(...v('b', '0,1,0'));
+if (q.get('zemin')) { const z = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9b48c })); z.receiveShadow = true; s.add(z); }
+const m = q.get('m').split(','), f = q.get('f').split(','), T = +q.get('t') || 0;
+for (let i = 0; i < m.length; i++) { const p = (await import('./src/gorsel/' + m[i]))[f[i]](); s.add(p.grup); for (let a = 0; a <= T; a += 1 / 60) p.guncelle?.(1 / 60, a); }
+c.render(s, k); document.title = `cizim=${c.info.render.calls} ucgen=${c.info.render.triangles}`; h.style.background = '#0008'; h.textContent += document.title;
+</script>
