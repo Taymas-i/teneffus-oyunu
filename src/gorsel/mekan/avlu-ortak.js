@@ -1,6 +1,7 @@
 // Avlu yardımcıları: palet malzemesi (tek malzemede yüzlerce renk), dokular, dünya ölçekli UV, çatı, kemer, yaprak.
 import * as THREE from 'three';
-import { doku, kutu, silindir, kure } from '../ortak.js';
+import { doku, kutu, silindir, kure, pahGeo } from '../ortak.js';
+import { TUR, paletMal, dunyaMal, desenMal, zeminMal, dosemeMal, yaprakMal, suMal } from './malzeme.js';
 import { ENGEL } from '../../sim/harita.js';
 
 export function rastgeleYap(t) { return () => { t = (t + 0x6d2b79f5) | 0; let a = Math.imul(t ^ (t >>> 15), 1 | t); a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a; return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }; }
@@ -14,30 +15,45 @@ export function gurultu(x, z) {
   return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
 }
 
-// ---- palet: her renk 32x32 karelik bir dokuda bir kare; sabitle() hepsini tek çizimde birleştirir
-const N = 32, tuval = document.createElement('canvas'); tuval.width = tuval.height = N * 2;
-const pc = tuval.getContext('2d'), renkler = new Map();
-const pd = new THREE.CanvasTexture(tuval); pd.colorSpace = THREE.SRGBColorSpace; pd.magFilter = pd.minFilter = THREE.NearestFilter; pd.generateMipmaps = false;
-export const P = new THREE.MeshStandardMaterial({ map: pd, roughness: 0.92 });
-export const PP = new THREE.MeshStandardMaterial({ map: pd, roughness: 0.3, metalness: 0.1 });
-function kare(renk) {
-  if (!renkler.has(renk)) {
-    const i = renkler.size % (N * N); renkler.set(renk, i);
-    pc.fillStyle = '#' + renk.toString(16).padStart(6, '0'); pc.fillRect((i % N) * 2, Math.floor(i / N) * 2, 2, 2); pd.needsUpdate = true;
-  }
-  const i = renkler.get(renk); return [((i % N) + 0.5) / N, 1 - (Math.floor(i / N) + 0.5) / N];
+// ---- palet: her renk 32x32 karelik bir dokuda bir kare; yanındaki tür dokusu o rengin neyden yapıldığını söyler (ahşap, mermer, kumaş...).
+// sabitle() hepsini tek çizimde birleştirir, paletMal gerçek dokuyu türe göre bindirir.
+const N = 32, tuval = document.createElement('canvas'), turTuval = document.createElement('canvas'); tuval.width = tuval.height = turTuval.width = turTuval.height = N * 2;
+const pc = tuval.getContext('2d'), tc = turTuval.getContext('2d'), renkler = new Map();
+const pd = new THREE.CanvasTexture(tuval), td = new THREE.CanvasTexture(turTuval); pd.colorSpace = THREE.SRGBColorSpace; for (const t of [pd, td]) { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; }
+export const P = paletMal(pd, td, N);
+/** Türün pürüzlülük ve metal değeri; 8 = pirinç/altın */
+export const TUR_OZ = { [TUR.siva]: [.9, 0], [TUR.ahsap]: [.62, 0], [TUR.mermer]: [.5, 0], [TUR.kumas]: [.95, 0], [TUR.metal]: [.45, .55], [TUR.eski]: [.85, 0], [TUR.boya]: [.5, 0], [TUR.sir]: [.16, 0], 8: [.3, .85] };
+const KUMAS = new Set([0xb23a35, 0x2f7f78, 0xe0a83e, 0x3f6f9f, 0xd98c8c, 0x5d8f52, 0xf0d9a0, 0xf6f2e8, 0xe57b73, 0x7fb1d8, 0xf4c95d, 0x8fc49a, 0xc79ad0, 0xfbf3df, 0xd9453a]), TOPRAKTAN = new Set([0xc0693f, 0xd07c50, 0xc4694a, 0xb4563a, 0xa84f34, 0xc9694f]);
+/** Renkten malzeme türü tahmini: kahve tonları ahşap, soluk açıklar mermer, koyu griler demir, altın sarıları pirinç */
+export function turBul(renk) {
+  if (KUMAS.has(renk)) return TUR.kumas; if (TOPRAKTAN.has(renk)) return TUR.siva;
+  const { h, s, l } = new THREE.Color(renk).getHSL({}, THREE.SRGBColorSpace), d = h * 360;
+  if (s < 0.17 && l > 0.6 || l > 0.8 && s < 0.5) return TUR.mermer; if (l < 0.36 && s < 0.2 || s < 0.16) return TUR.metal;
+  if (d > 37 && d < 49 && s > 0.45 && l > 0.42 && l < 0.6) return 8;
+  if (d > 12 && d < 46 && l < 0.7 && s < 0.68) return TUR.ahsap; if (d > 20 && d < 60 && l >= 0.66) return TUR.siva;
+  return TUR.boya;
 }
-export function boya(n, renk) {
-  const [u, v] = kare(renk), a = new Float32Array(n.geometry.attributes.position.count * 2);
+function kare(renk, tur) {
+  const ad = renk + ':' + (tur ?? '');
+  if (!renkler.has(ad)) {
+    const i = renkler.size % (N * N), x = (i % N) * 2, y = Math.floor(i / N) * 2, t = tur ?? turBul(renk), [k, m] = TUR_OZ[t]; renkler.set(ad, i);
+    pc.fillStyle = '#' + renk.toString(16).padStart(6, '0'); pc.fillRect(x, y, 2, 2); tc.fillStyle = `rgb(${(t === 8 ? TUR.metal : t) * 32},${k * 255},${m * 255})`; tc.fillRect(x, y, 2, 2); pd.needsUpdate = td.needsUpdate = true;
+  }
+  const i = renkler.get(ad); return [((i % N) + 0.5) / N, 1 - (Math.floor(i / N) + 0.5) / N];
+}
+export function boya(n, renk, tur) {
+  const [u, v] = kare(renk, tur), a = new Float32Array(n.geometry.attributes.position.count * 2);
   for (let i = 0; i < a.length; i += 2) { a[i] = u; a[i + 1] = v; }
   n.geometry.setAttribute('uv', new THREE.BufferAttribute(a, 2)); return n;
 }
 /** Rengi k oranında (0.9-1.1) kademeli açar/koyultur */
 export function ton(renk, k) { k = Math.round(k * 25) / 25; const f = s => Math.max(0, Math.min(255, Math.round(((renk >> s) & 255) * k))); return (f(16) << 16) | (f(8) << 8) | f(0); }
-export const K = (r, ...a) => boya(kutu(P, ...a), r);
+/** Kenarı pahlı renkli kutu; uzak mahallede pah kapatılır */
+export const ayar = { pah: true };
+export function K(r, x, y, z, gx, gy, gz) { const m = Math.min(gx, gy, gz); if (!ayar.pah || m < 0.045) return boya(kutu(P, x, y, z, gx, gy, gz), r); return boya(ag(pahGeo(gx, gy, gz), P, x, y, z), r); }
 export const S = (r, ...a) => boya(silindir(P, ...a), r);
 export const Y = (r, ...a) => boya(kure(P, ...a), r);
-export const parlat = n => { n.material = PP; return n; };
+export const parlat = n => n; // parlaklık artık rengin türünden gelir
 /** İki nokta arası çubuk */
 export function cubuk(renk, a, b, r = 0.02, n = 6, r2 = r) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), f = B.clone().sub(A);
@@ -55,8 +71,8 @@ export function dunyaUv(n, ol) {
   }
   g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); return n;
 }
-/** Uç koordinatlarıyla, dünya UV'li kutu */
-export const blok = (m, x0, x1, y0, y1, z0, z1, ol = 2.4) => dunyaUv(kutu(m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), ol);
+/** Uç koordinatlarıyla kutu; kaplama dünya konumundan gelir */
+export const blok = (m, x0, x1, y0, y1, z0, z1) => ag(pahGeo(x1 - x0, y1 - y0, z1 - z0, 0.035), m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
 /** Eğik çatı yüzü: A,B saçak uçları, C (B üstü), D (A üstü) mahya. Kalınlıklı. */
 export function catiYuzu(m, A, B, C, D, ol = 1.6, kal = 0.08) {
@@ -112,87 +128,10 @@ export function yaprakGeo(kumeler, renkler, rnd) {
 
 // ---- dokular
 const benek = (c, G, H, r, n, renk, b = 3) => { for (let i = 0; i < n; i++) { c.fillStyle = renk(r()); const s = 1 + r() * b; c.fillRect(r() * G, r() * H, s, s); } };
-const yuvarlak = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 
 let _d;
 export function malzemeler() {
   if (_d) return _d;
-  const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.93, ...o });
-  // avlu döşemesi: 7 m'lik, düzensiz sıralı eski taş
-  const doseme = doku(2048, 2048, (c, G) => {
-    const r = rastgeleYap(11); c.fillStyle = '#8d8067'; c.fillRect(0, 0, G, G); benek(c, G, G, r, 9000, v => v < 0.4 ? '#7a7452' : '#a39677', 6);
-    const sira = [], adet = 13; let t = 0; for (let i = 0; i < adet; i++) { const h = 0.8 + r() * 0.45; sira.push(h); t += h; }
-    let y = 0;
-    for (const s of sira) {
-      const h = s / t * G, en = []; let tt = 0; for (let i = 0, n = 8 + Math.floor(r() * 3); i < n; i++) { const w = 0.65 + r() * 0.8; en.push(w); tt += w; }
-      let x = r() * 200;
-      for (const e of en) {
-        const w = e / tt * G, L = 76 + r() * 9, hu = 34 + r() * 12, sa = 16 + r() * 14, b = 4 + r() * 3, tohum = r() * 1e6 | 0;
-        for (const dx of [0, -G]) {
-          const q = rastgeleYap(tohum); c.save(); yuvarlak(c, x + dx + b, y + b, w - 2 * b, h - 2 * b, 9 + q() * 10); c.fillStyle = `hsl(${hu},${sa}%,${L}%)`; c.fill(); c.clip();
-          for (let i = 0; i < 9; i++) { const cx = x + dx + q() * w, cy = y + q() * h, R = 30 + q() * 90, gr = c.createRadialGradient(cx, cy, 0, cx, cy, R); const k = q() < 0.5 ? '255,248,228' : '120,100,70'; gr.addColorStop(0, `rgba(${k},.13)`); gr.addColorStop(1, `rgba(${k},0)`); c.fillStyle = gr; c.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
-          for (let i = 0; i < 130; i++) { c.fillStyle = q() < 0.55 ? 'rgba(90,75,52,.16)' : 'rgba(255,250,235,.25)'; const s2 = 1 + q() * 4; c.fillRect(x + dx + q() * w, y + q() * h, s2, s2); }
-          c.lineWidth = 5; c.strokeStyle = 'rgba(255,250,232,.35)'; c.beginPath(); c.moveTo(x + dx + b + 3, y + h - b); c.lineTo(x + dx + b + 3, y + b + 3); c.lineTo(x + dx + w - b, y + b + 3); c.stroke();
-          c.strokeStyle = 'rgba(80,64,42,.3)'; c.beginPath(); c.moveTo(x + dx + w - b - 2, y + b); c.lineTo(x + dx + w - b - 2, y + h - b - 2); c.lineTo(x + dx + b, y + h - b - 2); c.stroke();
-          if (q() < 0.16) { c.strokeStyle = 'rgba(80,66,46,.5)'; c.lineWidth = 2; let px = x + dx + w * q(), py = y; c.beginPath(); c.moveTo(px, py); while (py < y + h) { px += (q() - 0.5) * 34; py += 16 + q() * 16; c.lineTo(px, py); } c.stroke(); }
-          c.restore();
-        }
-        x += w;
-      }
-      y += h;
-    }
-  }, [1, 1]);
-  // toprak ayrıntısı: nötr; asıl renk köşe renginden gelir (4 m)
-  const toprak = doku(1024, 1024, (c, G) => {
-    const r = rastgeleYap(5); c.fillStyle = '#e6e1d8'; c.fillRect(0, 0, G, G);
-    for (let i = 0; i < 260; i++) { const x = r() * G, y = r() * G, R = 30 + r() * 110, k = r() < 0.5 ? '255,253,245' : '165,150,128'; for (const dx of [-G, 0, G]) for (const dy of [-G, 0, G]) { if (x + dx + R < 0 || x + dx - R > G || y + dy + R < 0 || y + dy - R > G) continue; const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, R); g.addColorStop(0, `rgba(${k},.12)`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(x + dx - R, y + dy - R, 2 * R, 2 * R); } }
-    benek(c, G, G, r, 26000, v => v < 0.5 ? 'rgba(120,105,82,.28)' : 'rgba(255,255,250,.4)', 2.5);
-    for (let i = 0; i < 420; i++) { const x = 8 + r() * (G - 16), y = 8 + r() * (G - 16), s = 1.5 + r() * 4.5; c.fillStyle = 'rgba(80,66,48,.45)'; c.beginPath(); c.ellipse(x + 1.5, y + 2, s, s * 0.7, 0, 0, TAU); c.fill(); c.fillStyle = `hsl(38,14%,${72 + r() * 22}%)`; c.beginPath(); c.ellipse(x, y, s, s * 0.7, 0, 0, TAU); c.fill(); }
-  }, [1, 1]);
-  // moloz taş duvar (2.4 m)
-  const tas = doku(1024, 1024, (c, G) => {
-    const r = rastgeleYap(23); c.fillStyle = '#b5a68a'; c.fillRect(0, 0, G, G); benek(c, G, G, r, 9000, v => v < 0.5 ? 'rgba(110,95,70,.35)' : 'rgba(225,212,184,.5)', 4);
-    let y = 0; const n = 9;
-    for (let i = 0; i < n; i++) {
-      const h = G / n, en = []; let tt = 0; for (let j = 0, m = 5 + Math.floor(r() * 3); j < m; j++) { const w = 0.55 + r(); en.push(w); tt += w; }
-      let x = r() * 160;
-      for (const e of en) {
-        const w = e / tt * G, hu = 30 + r() * 14, sa = 12 + r() * 18, L = 62 + r() * 18, a = r() * 7, b = r() * 7, ro = 12 + r() * 20;
-        for (const dx of [0, -G]) {
-          const X = x + dx + 5, Yy = y + 4 + a, W = w - 10, H = h - 9 - a - b * 0.5;
-          c.fillStyle = 'rgba(70,56,38,.5)'; yuvarlak(c, X + 2, Yy + 5, W, H, ro); c.fill();
-          const g = c.createLinearGradient(0, Yy, 0, Yy + H); g.addColorStop(0, `hsl(${hu},${sa}%,${L + 8}%)`); g.addColorStop(1, `hsl(${hu},${sa}%,${L - 7}%)`); c.fillStyle = g; yuvarlak(c, X, Yy, W, H, ro); c.fill();
-          c.save(); c.clip(); const q = rastgeleYap((x * 7 + y) | 0); for (let k = 0; k < 60; k++) { c.fillStyle = q() < 0.5 ? 'rgba(80,65,45,.16)' : 'rgba(255,248,230,.22)'; const s = 2 + q() * 7; c.fillRect(X + q() * W, Yy + q() * H, s, s * 0.6); } c.restore();
-        }
-        x += w;
-      }
-      y += h;
-    }
-  }, [1, 1]);
-  // alaturka kiremit (1.6 m)
-  const kiremit = doku(512, 512, (c, G) => {
-    const r = rastgeleYap(7), nx = 8, ny = 5, w = G / nx, h = G / ny; c.fillStyle = '#7a3420'; c.fillRect(0, 0, G, G);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const hu = 12 + r() * 9, sa = 44 + r() * 14, L = 46 + r() * 13, x = i * w, y = j * h, g = c.createLinearGradient(x, 0, x + w, 0);
-      g.addColorStop(0, `hsl(${hu},${sa}%,${L * 0.5}%)`); g.addColorStop(0.3, `hsl(${hu},${sa}%,${L}%)`); g.addColorStop(0.55, `hsl(${hu},${sa}%,${L + 9}%)`); g.addColorStop(1, `hsl(${hu},${sa}%,${L * 0.55}%)`);
-      c.fillStyle = g; c.fillRect(x, y, w, h);
-      const d = c.createLinearGradient(0, y, 0, y + h); d.addColorStop(0, 'rgba(50,16,8,.62)'); d.addColorStop(0.22, 'rgba(50,16,8,0)'); d.addColorStop(0.9, 'rgba(255,220,180,.1)'); d.addColorStop(1, 'rgba(255,225,190,.3)'); c.fillStyle = d; c.fillRect(x, y, w, h);
-    }
-    benek(c, G, G, r, 900, v => v < 0.5 ? 'rgba(70,30,18,.25)' : 'rgba(215,200,140,.2)', 5);
-  }, [1, 1]);
-  // çınar kabuğu: benek benek soyulmuş
-  const kabuk = doku(512, 512, (c, G) => {
-    const r = rastgeleYap(31); c.fillStyle = '#b8ac8e'; c.fillRect(0, 0, G, G);
-    for (let i = 0; i < 230; i++) { const x = r() * G, y = r() * G, R = 9 + r() * 34; c.fillStyle = ['#c9bd98', '#a0967a', '#8e8368', '#b9b48c', '#ddd2b0', '#a5a27c'][Math.floor(r() * 6)]; for (const dx of [-G, 0, G]) for (const dy of [-G, 0, G]) { c.beginPath(); const q = rastgeleYap(i); for (let a = 0; a < 9; a++) { const t = a / 9 * TAU, k = R * (0.65 + q() * 0.6); c.lineTo(x + dx + Math.cos(t) * k * 0.7, y + dy + Math.sin(t) * k * 1.2); } c.fill(); } }
-    benek(c, G, G, r, 2500, v => v < 0.5 ? 'rgba(70,58,40,.25)' : 'rgba(255,250,225,.2)', 3);
-  }, [1, 1]);
-  const yaprak = doku(256, 256, (c, G) => {
-    const r = rastgeleYap(3); c.clearRect(0, 0, G, G);
-    for (let i = 0; i < 17; i++) {
-      const t = r() * TAU, m = Math.sqrt(r()) * 84, L = 72 + r() * 26; c.save(); c.translate(G / 2 + Math.cos(t) * m, G / 2 + Math.sin(t) * m); c.rotate(r() * TAU); c.fillStyle = `hsl(${70 + r() * 25},${20 + r() * 20}%,${L}%)`;
-      c.beginPath(); for (let a = 0; a < 10; a++) { const w = a / 10 * TAU, k = (a % 2 ? 15 : 38); c.lineTo(Math.cos(w) * k, Math.sin(w) * k); } c.fill(); c.strokeStyle = 'rgba(70,90,30,.4)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(36, 0); c.stroke(); c.restore();
-    }
-  });
   const kilim = doku(512, 512, (c, G) => {
     c.fillStyle = '#a92f2a'; c.fillRect(0, 0, G, G);
     const bant = (y, h, a, b) => { c.fillStyle = a; c.fillRect(0, y, G, h); c.fillStyle = b; for (let x = 0; x < G; x += 32) { c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + 16, y + 3); c.lineTo(x + 32, y + h); c.fill(); } };
@@ -208,20 +147,22 @@ export function malzemeler() {
     c.shadowColor = 'transparent'; const r = rastgeleYap(2); benek(c, G, H, r, 260, v => v < 0.5 ? 'rgba(120,70,30,.35)' : 'rgba(255,255,255,.2)', 5);
   });
   return _d = {
-    doseme: std({ map: doseme, vertexColors: true, roughness: 0.85 }), toprak: std({ map: toprak, vertexColors: true, roughness: 1 }), tas: std({ map: tas, shadowSide: THREE.DoubleSide }), kiremit: std({ map: kiremit }), kabuk: std({ map: kabuk }),
-    yaprak: std({ map: yaprak, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0x27380c, emissiveIntensity: 0.5 }),
-    kilim: std({ map: kilim, side: THREE.DoubleSide }), tabela: std({ map: tabela }),
-    su: new THREE.MeshStandardMaterial({ map: su, transparent: true, opacity: 0.85, roughness: 0.15, depthWrite: false, side: THREE.DoubleSide, emissive: 0x5a8fa5, emissiveIntensity: 0.35 }), suDoku: su,
+    doseme: dosemeMal(), toprak: zeminMal(),
+    tas: dunyaMal('duvar-tasi', { ol: 2.3, renk: [1.55, 1.52, 1.46], kir: [.7, 1, .5] }), moloz: dunyaMal('moloz-tas', { ol: 2.5, renk: [1.75, 1.72, 1.7], kir: [.7, 1, .4], doygun: .82 }),
+    kiremit: dunyaMal('kiremit', { ol: 1.6, renk: [2.1, 1.85, 1.75], uvli: true, kir: [1, 0, 0], doygun: .84 }), kabuk: dunyaMal('cinar-kabugu', { ol: 1.5, renk: [3.6, 3.5, 3.1], kir: [1, .6, 0], normal: 1.3 }),
+    yaprak: yaprakMal(), cali: yaprakMal({ salinim: .015 }), kilim: desenMal(kilim, { tur: TUR.kumas, kaba: .95, side: THREE.DoubleSide }), tabela: desenMal(tabela, { tur: TUR.ahsap, kaba: .55 }),
+    su: new THREE.MeshStandardMaterial({ map: su, transparent: true, opacity: 0.8, roughness: 0.06, depthWrite: false, side: THREE.DoubleSide }), suDoku: su, yuzey: suMal(),
   };
 }
 
-/** Köşe renkli zemin ızgarası; renkF(x, z) -> THREE.Color; uv dünya/ol */
-export function zemin(m, x0, x1, z0, z1, adim, ol, renkF) {
+/** Köşe renkli zemin ızgarası */
+export function zemin(m, x0, x1, z0, z1, adim, renkF, payF) {
   const nx = Math.round((x1 - x0) / adim), nz = Math.round((z1 - z0) / adim), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  renklendir(g, ol, renkF); const n = new THREE.Mesh(g, m); n.receiveShadow = true; return n;
+  renklendir(g, renkF, payF); const n = new THREE.Mesh(g, m); n.receiveShadow = true; return n;
 }
-export function renklendir(g, ol, renkF) {
+/** renkF: ton çarpanı, payF(x, z) -> [birinci, ikinci] katman payı */
+export function renklendir(g, renkF, payF) {
   const p = g.attributes.position, c = new Float32Array(p.count * 3), u = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = renkF(x, z); c.set([r.r, r.g, r.b], i * 3); u.set([x / ol, -z / ol], i * 2); }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2));
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = renkF(x, z); c.set([r.r, r.g, r.b], i * 3); u.set(payF(x, z), i * 2); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('pay', new THREE.BufferAttribute(u, 2));
 }

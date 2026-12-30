@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const KOK = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2] || process.env.PORT || 5173);
-const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const IZINLI = /^\/(index\.html|onizleme\.html|(src|lib)\/[\w\-/.]+)$/;
+const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const IZINLI = /^\/(index\.html|onizleme\.html|(src|lib|varlik)\/[\w\-/.]+)$/;
 
 http.createServer(async (istek, yanit) => {
   let yol;

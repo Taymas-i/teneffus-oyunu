@@ -1,0 +1,24 @@
+// Hoca Geliyor!: renkli camdan halıya düşen motifli ışıklar ve üstlerindeki hüzmeler; oyuncunun kendi minderini gösteren halka
+import * as THREE from 'three';
+import { RENK, ISIK_R, yerim } from '../oyunlar/hoca-geliyor.js';
+const MOTIF = [
+  (x, r) => { for (const [a, b] of [[-.55, -.1], [0, -.25], [.55, -.1]]) { x.save(); x.rotate(a); x.beginPath(); x.moveTo(0, r * .55); x.bezierCurveTo(-r * .42, r * .1, -r * .3, -r * .5, 0, -r * (.72 + b * .4)); x.bezierCurveTo(r * .3, -r * .5, r * .42, r * .1, 0, r * .55); x.fill(); x.restore(); } }, // lale
+  (x, r) => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, m = i % 2 ? r * .36 : r * .74; x.lineTo(Math.sin(a) * m, -Math.cos(a) * m); } x.fill(); }, // yıldız
+  (x, r) => { x.beginPath(); x.arc(0, 0, r * .34, 0, 7); x.fill(); for (let i = 0; i < 12; i++) { x.save(); x.rotate(i * Math.PI / 6); x.beginPath(); x.moveTo(-r * .09, -r * .42); x.lineTo(0, -r * .76); x.lineTo(r * .09, -r * .42); x.fill(); x.restore(); } }, // güneş
+  (x, r) => { for (let i = 0; i < 4; i++) { x.save(); x.rotate(i * Math.PI / 2 + Math.PI / 4); x.beginPath(); x.moveTo(0, -r * .08); x.quadraticCurveTo(-r * .3, -r * .42, 0, -r * .76); x.quadraticCurveTo(r * .3, -r * .42, 0, -r * .08); x.fill(); x.restore(); } }, // yaprak
+];
+function motifDoku(n) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.translate(128, 128); const r = 120, g = x.createRadialGradient(0, 0, r * .2, 0, 0, r); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.82, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, r * .87, 0, 7); x.stroke(); x.fillStyle = '#fff'; MOTIF[n](x, r); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
+function huzmeDoku() { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.55)'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); }
+export function hocaGorselKur(sahne) {
+  const g = new THREE.Group(); g.visible = false; sahne.add(g); const N = 12, dk = MOTIF.map((_, i) => motifDoku(i)), hz = huzmeDoku(), yuz = new THREE.PlaneGeometry(ISIK_R * 2.3, ISIK_R * 2.3).rotateX(-Math.PI / 2), silo = new THREE.CylinderGeometry(ISIK_R * 1.1, ISIK_R * .95, 2.6, 24, 1, true).translate(0, 1.3, 0);
+  const isik = Array.from({ length: N }, () => { const o = new THREE.Group(), m = new THREE.Mesh(yuz, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })), h = new THREE.Mesh(silo, new THREE.MeshBasicMaterial({ map: hz, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.y = .022; o.add(m, h); o.visible = false; g.add(o); return { o, m, h, p: null, a: 0 }; });
+  const minder = new THREE.Mesh(new THREE.RingGeometry(.44, .52, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); minder.position.y = .03; g.add(minder);
+  const ok = new THREE.Mesh(new THREE.ConeGeometry(.13, .3, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffd23f })); g.add(ok);
+  return { guncelle(dt, w, ben) {
+    const d = w.oyun?.ad === 'hoca' ? w.oyun : null; g.visible = !!d; if (!d) return; const t = w.sure;
+    for (const s of isik) if (s.p && !d.isiklar.includes(s.p)) { s.a -= dt * 5; if (s.a <= 0) { s.p = null; s.o.visible = false; } }
+    for (const p of d.isiklar) if (!isik.some(s => s.p === p)) { const s = isik.find(q => !q.p); if (!s) continue; s.p = p; s.a = 0; s.o.visible = true; s.o.position.set(p.x, 0, p.z); s.m.rotation.y = p.x * 3; s.m.material.map = dk[p.renk]; s.m.material.needsUpdate = true; s.m.material.color.setHex(RENK[p.renk].hex).multiplyScalar(1.5); s.h.material.color.setHex(RENK[p.renk].hex); }
+    for (const s of isik) if (s.p) { const bu = s.p.renk === d.renk, var_ = d.isiklar.includes(s.p); if (var_) s.a = Math.min(1, s.a + dt * 4); const vur = .5 + .5 * Math.sin(t * 7); s.m.material.opacity = s.a * (.82 + (bu ? .18 * vur : 0)); s.h.material.opacity = s.a * (s.p.kim >= 0 && bu ? .85 : bu ? .42 : .2); s.o.scale.setScalar(.6 + .4 * s.a); }
+    const y = yerim(ben), don = d.faz === 'adim' && d.can[ben] > 0 && d.cocuklar[ben].poz !== 'otur'; minder.visible = ok.visible = don; minder.position.x = ok.position.x = y.x; minder.position.z = ok.position.z = y.z; minder.material.opacity = .5 + .5 * Math.sin(t * 10); ok.position.y = 1.5 + Math.sin(t * 6) * .12; ok.rotation.y = t * 2;
+  } };
+}

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ENGEL, CAMI_KAPI, CAMI_YUKSEK as H } from '../../sim/harita.js';
 import { malzemeler, takim, zar, K, S, Y, yatay, kemer, kalip, uvOtur, uvOlcek, uvDunya } from './cami-doku.js';
 import { icYap } from './cami-ic.js';
+import { ruzgar, TUR } from './malzeme.js';
 
 export const MZ = -17.1;       // kubbe merkezi z
 export const KUBBE_R = 6;      // iç kubbe yarıçapı
@@ -21,7 +22,7 @@ function duvar(T, M, { dis, ic, pencereler, kapi }, mat) {
     T.r(kalip(c, -.26, .25, 9), C.mermer, true, mat);
     const s = new THREE.Shape(); if (p.tur === 'yuvarlak') s.absarc(p.x, 4.98, .38, 0, Math.PI * 2); else kemer(s, p.x, 1, 1.9, 3.35, .75);
     const g = uvOtur(new THREE.ShapeGeometry(s, 9)); if (p.tur === 'yuvarlak') { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, .15 + u.getX(i) * .7, .325 + u.getY(i) * .35); }
-    T.ekle(g, M.cam, true, mat);
+    T.ekle(g, M.cam, true, mat).userData.cam = true;
     if (p.tur !== 'yuvarlak') T.r(K(p.x, 1.78, -.28, 1.4, .1, .16), C.mermer, true, mat);
   }
 }
@@ -82,7 +83,7 @@ function govde(T, M) {
 
 const AYAK = [0xe23d3d, 0x2b6cb0, 0xf4a21d, 0x3aa76d, 0x7b4fc9, 0xe76f9b, 0x2a9d8f, 0x3a3f4a, 0xffffff, 0x8a5a33, 0x58b4e0, 0xffd166];
 /** Tek ayakkabı; burun -Z'ye bakar */
-function ayakkabi(T, z, m, renk, tur) {
+function ayakkabiYap(T, z, m, renk, tur) {
   m.scale(new THREE.Vector3(1.22, 1.22, 1.22));
   const taban = renk2 => T.r(S(0, .012, 0, .05, .05, .026, 10).scale(1, 1, 2.3), renk2, false, m);
   if (tur < .55) { taban(renk); T.r(new THREE.TorusGeometry(.047, .016, 4, 7, Math.PI).scale(1, .95, 2.6).translate(0, .02, -.03), z > .5 ? 0xffffff : 0x2f3540, false, m); } // terlik
@@ -115,7 +116,8 @@ function cemaat(T, M) {
     T.ekle(new THREE.CircleGeometry(r * .78, 32).rotateX(Math.PI / 2).translate(x, 4.41, -8.4), M.madalyon, false);
     T.r(S(x, 4.05, -8.4, .012, .012, .7, 5), C.koyu, false); T.r(S(x, 3.72, -8.4, .05, .15, .1, 6), C.altin, false); T.ekle(S(x, 3.57, -8.4, .13, .09, .22, 6), M.lamba, false); // fener
   }
-  // ayakkabılıklar
+  // ayakkabılıklar (raflar ahşap, ayakkabılar boyalı/plastik)
+  const ayakkabi = (...a) => { a[0].tur = TUR.boya; ayakkabiYap(...a); a[0].tur = null; };
   for (const e of ENGEL.filter(e => e.ad === 'ayakkabilik')) {
     const o = (e.x0 + e.x1) / 2, g = e.x1 - e.x0, zo = (e.z0 + e.z1) / 2, dr = e.z1 - e.z0;
     for (let i = 0; i < 4; i++) T.r(K(o, .06 + i * .39, zo, g, .04, dr), C.acik);
@@ -129,18 +131,19 @@ function cemaat(T, M) {
     }
     // askılık
     const ax = Math.sign(o) * 3.7; T.r(K(ax, 2.12, -9.77, 2, .16, .05), C.ahsap); T.r(K(ax, 2.23, -9.72, 2.06, .04, .16), C.acik);
-    for (let i = 0; i < 6; i++) {
+    T.tur = TUR.kumas; for (let i = 0; i < 6; i++) {
       const x = ax - .83 + i * .333, rr = sec(AYAK.slice(0, 7)); T.r(K(x, 2.09, -9.7, .025, .025, .1), C.altin, false);
       if (i % 3 === 0) { T.r(new THREE.CapsuleGeometry(.13, .14, 3, 8).scale(1, 1, .6).translate(x, 1.8, -9.66), rr); T.r(K(x, 1.74, -9.575, .17, .13, .03), 0xf6e3b0, false); T.r(new THREE.TorusGeometry(.045, .012, 4, 8).translate(x, 2.03, -9.67), rr, false); } // çanta
       else if (i % 3 === 1) { const y = new THREE.Shape([[-.05, 0], [-.13, -.04], [-.12, -.14], [-.14, -.44], [.14, -.44], [.12, -.14], [.13, -.04], [.05, 0], [0, -.09]].map(n => new THREE.Vector2(...n))); T.r(kalip(y, 0, .05).translate(x, 2.08, -9.74), rr); } // yelek
       else if (z() < .8) T.r(Y(x, 1.98, -9.68, .085, .09, 12, 4), sec([0xffffff, 0xffd166, 0x3d8b4f, 0x4b5fc4]), false); // takke
     }
+    T.tur = null;
   }
 }
 
 export function camiYap() {
   const M = malzemeler(), T = takim(); govde(T, M); minare(T, M, 8.6, -23.25); cemaat(T, M); const ic = icYap(T, M, { yer, C, MZ, R: KUBBE_R });
-  const grup = T.bitir(); grup.name = 'cami'; for (const n of grup.children) if (n.material === M.leke || n.material === M.golge) n.receiveShadow = false;
-  grup.add(...ic.ekler);
-  return { grup, guncelle(dt, t) { M.leke.opacity = .5 + Math.sin(t * .6) * .05 + Math.sin(t * 1.7) * .025; ic.guncelle(dt, t); } };
+  const grup = T.bitir(); grup.name = 'cami'; grup.userData.pisir = true; for (const n of grup.children) if (n.material === M.leke || n.material === M.golge) n.receiveShadow = false;
+  grup.add(...ic.ekler); for (const n of grup.children) if ([M.leke, M.golge, M.cam].includes(n.material)) n.userData.pisme = false; // ışık pişirmede cam ve lekeler ışığı kesmez
+  return { grup, guncelle(dt, t) { ruzgar.value = t; ic.guncelle(dt, t); } };
 }

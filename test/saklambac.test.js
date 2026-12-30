@@ -22,11 +22,11 @@ test('yanlış isim patlatır, doğru isim kovalatır', () => {
     const g = [0, 1, 2, 3].map(() => bosGirdi()); g[1].bakis = 0; g[1].isim = isim; d.olaylar.length = 0; sk.adim(d, g, ADIM); assert.ok(d.olaylar.some(o => o.tur === bek), bek);
   }
 });
-test('tam teneffüs: zil, üç oyun, çağrı, özet', t => {
-  const w = teneffusKur(5, 420), sira = ['misket', 'mac', 'saklambac'], r = rastgele(1); let b = {}, n = 0; zilCal(w); const modlar = [];
+test('tam teneffüs: zil, dört oyun, çağrı, özet', t => {
+  const w = teneffusKur(5, 620), sira = ['misket', 'mac', 'saklambac', 'hoca'], r = rastgele(1); let b = {}, n = 0; zilCal(w); const modlar = [];
   while (w.mod !== 'ozet' && w.sure < 1500) {
     let g = bosGirdi(); if (w.oyun) g = OYUNLAR[w.oyunAd].bot(w.oyun, 0, b, r, ADIM); else if (w.mod === 'serbest' && w.modSure > 2 && sira[n]) { b = {}; oyunBaslat(w, sira[n++]); } else if (w.mod === 'sonuc') serbesteDon(w);
     w.olaylar.length = 0; teneffusAdim(w, g, ADIM); for (const o of w.olaylar) if (o.tur === 'mod') modlar.push(o.mod);
   }
-  assert.equal(w.mod, 'ozet'); assert.equal(w.ozet.oyunlar.length, 3); t.diagnostic(modlar.join('>') + ' ' + JSON.stringify(w.ozet));
+  assert.equal(w.mod, 'ozet'); assert.equal(w.ozet.oyunlar.length, 4); t.diagnostic(modlar.join('>') + ' ' + JSON.stringify(w.ozet));
 });

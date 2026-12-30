@@ -4,14 +4,16 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module">
 // onizleme.html?m=mekan/cami.js,mekan/avlu.js&f=camiYap,avluYap&k=x,y,z (kamera)&b=x,y,z (bakış)&t=saniye
-// Dışa verilen her işlev () => { grup, guncelle?(dt, t) } döndürmeli. &fov=60
-import * as THREE from 'three'; import { isikKur, cizerKur } from './src/gorsel/isik.js';
-const q = new URLSearchParams(location.search), v = (a, d) => (q.get(a) || d).split(',').map(Number);
-const c = cizerKur(document.getElementById('t')); c.setPixelRatio(1); c.setSize(innerWidth, innerHeight, false);
-const s = new THREE.Scene(); isikKur(s); const k = new THREE.PerspectiveCamera(+q.get('fov') || 60, innerWidth / innerHeight, 0.1, 250);
+// Dışa verilen her işlev () => { grup, guncelle?(dt, t) } döndürmeli. &fov=60  &kalite=dusuk|orta|yuksek  &eski=1 (son işlemsiz)  &canli=1 (WASD + fare sürükle, kare hızı)
+import * as THREE from 'three'; import { isikKur, cizerKur } from './src/gorsel/isik.js'; import { grafikKur } from './src/gorsel/grafik.js';
+const q = new URLSearchParams(location.search), v = (a, d) => (q.get(a) || d).split(',').map(Number), t = document.getElementById('t'), eski = q.get('eski');
+const s = new THREE.Scene(); isikKur(s); const k = new THREE.PerspectiveCamera(+q.get('fov') || 60, innerWidth / innerHeight, 0.08, 260);
 k.position.set(...v('k', '0,3,8')); k.lookAt(...v('b', '0,1,0'));
 if (q.get('zemin')) { const z = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9b48c })); z.receiveShadow = true; s.add(z); }
-const m = q.get('m').split(','), f = q.get('f').split(','), T = +q.get('t') || 0;
-for (let i = 0; i < m.length; i++) { const p = (await import('./src/gorsel/' + m[i]))[f[i]](); s.add(p.grup); for (let a = 0; a <= T; a += 1 / 60) p.guncelle?.(1 / 60, a); }
-c.render(s, k); document.title = `cizim=${c.info.render.calls} ucgen=${c.info.render.triangles}`; h.style.background = '#0008'; h.textContent += document.title;
+const m = q.get('m').split(','), f = q.get('f').split(','), T = +q.get('t') || 0, P = [];
+for (let i = 0; i < m.length; i++) { const p = (await import('./src/gorsel/' + m[i]))[f[i]](); P.push(p); s.add(p.grup); for (let a = 0; a <= T; a += 1 / 60) p.guncelle?.(1 / 60, a); }
+const g = eski ? null : await grafikKur(t, { kalite: q.get('kalite') || undefined }), c = eski ? cizerKur(t) : g.cizer; c.setPixelRatio(1); const boyut = () => { c.setSize(innerWidth, innerHeight, false); k.aspect = innerWidth / innerHeight; k.updateProjectionMatrix(); }; boyut();
+const ciz = dt => eski ? c.render(s, k) : g.ciz(s, k, dt); const yaz = e => { document.title = `cizim=${c.info.render.calls} ucgen=${c.info.render.triangles}`; h.style.background = '#0008'; h.textContent = document.title + (e || ''); };
+ciz(.016); ciz(.016); yaz();
+if (q.get('canli')) { const tus = {}, e = new THREE.Euler().setFromQuaternion(k.quaternion, 'YXZ'); addEventListener('keydown', o => tus[o.code] = 1); addEventListener('keyup', o => tus[o.code] = 0); addEventListener('resize', boyut); addEventListener('mousemove', o => { if (o.buttons) { e.y -= o.movementX * .004; e.x -= o.movementY * .004; k.quaternion.setFromEuler(e); } }); let son = performance.now(), n = 0, u = 0; const kare = z => { const dt = Math.min(.1, (z - son) / 1000); son = z; n++; u += dt; if (u > 1) { yaz(` fps=${(n / u) | 0} ${g?.kalite() || ''}`); n = u = 0; } k.translateZ(((tus.KeyS || 0) - (tus.KeyW || 0)) * dt * 5); k.translateX(((tus.KeyD || 0) - (tus.KeyA || 0)) * dt * 5); for (const p of P) p.guncelle?.(dt, z / 1000); ciz(dt); requestAnimationFrame(kare); }; requestAnimationFrame(kare); }
 </script>

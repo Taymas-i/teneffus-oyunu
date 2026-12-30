@@ -1,8 +1,11 @@
+import { RENK } from '../oyunlar/hoca-geliyor.js';
 import { COCUKLAR } from '../sozlesme.js';
 const ad = i => COCUKLAR[i]?.ad ?? '';
 const TUS = (t, y) => `<span><kbd>${t}</kbd>${y}</span>`;
 const YARDIM = {
   serbest: TUS('WASD', 'yürü') + TUS('Shift', 'koş') + TUS('Space', 'zıpla') + TUS('E', 'katıl, konuş') + TUS('X', 'otur') + TUS('Esc', 'duraklat'),
+  hoca: TUS('WASD', 'ışığa koş') + TUS('Shift', 'hızlı koş') + TUS('E', 'minderine otur, kalk') + TUS('Fare', 'bak'),
+  izle: TUS('Fare', 'etrafına bak') + TUS('Shift', 'hızlandır'),
   cizgi: TUS('Sol tık', 'basılı tut, bırakınca at') + '<span>Çizgiye en yakın duran başlar</span>',
   misket: TUS('Fare', 'nişan') + TUS('A D', 'yer değiştir') + TUS('Sol tık', 'güç') + TUS('Shift', 'elini sabit tut') + TUS('Sağ tık', 'havadan at') + TUS('W S', 'atarken ileri/geri dönüş'),
   hucum: TUS('Sol tık', 'şut') + TUS('A D', 'şutta falso') + TUS('Sağ tık', 'pas') + TUS('C', 'çalım, şutta aşırtma') + TUS('Shift', 'depar'),
@@ -11,6 +14,7 @@ const YARDIM = {
   sakli: TUS('E', 'kılık değiş, takas') + TUS('X', 'otur') + TUS('Sağ tık', 'terliğini şaşırtma bırak') + TUS('C', 'çömel') + TUS('Shift', 'dururken: nefes tut'),
 };
 export const KURAL = {
+  hoca: ['Hoca Geliyor!', ['Hoca dışarıda. Camların ışığı halıya renk renk düşüyor.', 'Söylenen renge koş, ışığın içinde dur. Yer hep bir eksik!', 'Ayak sesi duyunca kendi minderine dön, E ile otur.', 'Ayakta kalan ya da ışık bulamayan bir hak kaybeder. 3 hakkın var.', 'Çorapla halıda kayarsın, erken fren yap.']],
   misket: ['Misket', ['Önce herkes çizgiye atar. En yakın duran başlar.', 'Daireden çıkardığın misket senin. Misket alırsan bir atış daha yaparsın.', 'Kendi misketin dairede kalırsa bir misketi geri koyarsın: gücü iyi ayarla.', 'Elin titrer. Shift ile nefesini tutunca sabitlenir, ama çok bekleme.', 'Sağ tık basılıyken havadan atarsın, öndeki misketlerin üstünden geçer.']],
   mac: ['Taş Kale Maç', ['Zeynep ile aynı takımdasın. Karşındaki kaleye, turuncu çantaların arasına at.', 'Topu depar atarak sürersen ayağından açılır, kaptırırsın.', 'Kapmak için E. Koşarken E kayarak girer, ıskalarsan yerde kalırsın.', '3 korner 1 penaltı. Duvardan aşıran topu alıp gelir.', 'Üst direk yok. Yüksekten giren topta sol tıka üst üste bas, çok bağıran haklı çıkar.']],
   saklambac: ['Çanak Çömlek Patladı!', ['Saklanırken kılık değiştir: ebe seni görse bile tanımasın.', 'Göz işareti dolarsa ebe seni tanıdı demektir. Dolmadan gözünden kaç.', 'Ebe yanlış isim bağırırsa çanak çömlek patlar, baştan sayar.', 'Doğru bilirse sarı okun olduğu sobe yerine ondan önce koş.', 'Boy, saç, gözlük ve koşu biçimi değişmez. Ebeyken bunlara bak.']],
@@ -31,12 +35,13 @@ export function arayuzKur(kok) {
     goster(el.ic, w.mod !== 'ozet' && ek.basladi); const o = w.oyun, k = Math.max(0, w.kalan), dk = `${Math.floor(k / 60)}:${String(Math.floor(k % 60)).padStart(2, '0')}`;
     yaz(el.saat, w.mod === 'cagri' ? 'Derse!' : dk); el.saatK.classList.toggle('az', k < 60); if (duySure > 0 && !a.ekranAcik && (duySure -= dt) <= 0) goster(el.duy, false);
     goster(el.istem, !!istem && !a.ekranAcik); if (istem) yaz(el.istem, `<kbd>E</kbd> ${istem}`);
-    const sk = o?.ad === 'saklambac' ? o : null, mk = o?.ad === 'misket' ? o : null, mc = o?.ad === 'mac' ? o : null, ebe = sk && sk.ebe === ben;
-    yaz(el.yardim, YARDIM[sk ? (ebe ? 'ebe' : 'sakli') : mk ? (mk.faz === 'cizgi' ? 'cizgi' : 'misket') : mc ? (mc.sahip === ben || mc.sahip === (ben ^ 1) ? 'hucum' : 'savunma') : 'serbest']); goster(el.skor, !!o);
+    const sk = o?.ad === 'saklambac' ? o : null, mk = o?.ad === 'misket' ? o : null, mc = o?.ad === 'mac' ? o : null, hc = o?.ad === 'hoca' ? o : null, ebe = sk && sk.ebe === ben;
+    yaz(el.yardim, YARDIM[ek?.izle ? 'izle' : sk ? (ebe ? 'ebe' : 'sakli') : mk ? (mk.faz === 'cizgi' ? 'cizgi' : 'misket') : mc ? (mc.sahip === ben || mc.sahip === (ben ^ 1) ? 'hucum' : 'savunma') : hc ? 'hoca' : 'serbest']); goster(el.skor, !!o);
     if (mk) yaz(el.skor, mk.puan.map((p, i) => `<span class="k ${i === mk.sira && mk.faz !== 'bitti' && mk.faz !== 'cizgi' ? 'aktif' : ''}">${i === ben ? 'Sen' : ad(i)}<b>${p}</b></span>`).join('') + `<small>ortada ${mk.misketler.length}</small>`);
     if (mc) { const s = Math.max(0, Math.ceil(mc.kalan)); yaz(el.skor, `<span class="t0">Sen + Zeynep</span><span class="buyuk"><span class="t0">${mc.skor[0]}</span> : <span class="t1">${mc.skor[1]}</span></span><span class="t1">Kerem + Emre</span><small>${mc.sonGol ? 'son golü atan kazanır!' : s + ' sn'}${mc.korner[0] || mc.korner[1] ? ` · korner ${mc.korner[0]}-${mc.korner[1]}` : ''}</small>`); }
     if (sk) yaz(el.skor, `<small>Tur ${Math.min(2, sk.tur + 1)}/2 · Ebe: <b>${ebe ? 'sen' : ad(sk.ebe)}</b></small>` + sk.puan.map((p, i) => `<span class="k ${sk.durum[i] && sk.durum[i].hal === 'sobelendi' ? 'sonuk' : ''}">${i === ben ? 'Sen' : ad(i)}<b>${p}</b></span>`).join('') + `<small>${Math.max(0, Math.ceil(sk.kalan))} sn</small>`);
-    goster(el.nokta, !!(mc || (ebe && sk.faz === 'ara'))); const guc = mk?.faz === 'cizgi' ? (mk.cizgi[ben].basili ? mk.cizgi[ben].guc : 0) : mk && mk.sira === ben && mk.basili ? mk.guc : mc && mc.guc[ben] > .02 ? mc.guc[ben] : 0; goster(el.guc, guc > 0); if (guc) el.gucI.style.width = guc * 100 + '%';
+    if (hc) { const R = hc.renk >= 0 ? RENK[hc.renk] : null; yaz(el.skor, hc.can.map((p, i) => `<span class="k ${p <= 0 ? 'sonuk' : ''}">${i === ben ? 'Sen' : ad(i)}<b class="hak">${'●'.repeat(Math.max(0, p))}${'○'.repeat(3 - Math.max(0, p))}</b></span>`).join('') + (hc.faz === 'renk' ? `<span class="renk" style="--r:#${R.hex.toString(16).padStart(6, '0')}">${R.ad}</span>` : hc.faz === 'adim' ? '<span class="renk" style="--r:#fff">Ayak sesi! Yerine otur</span>' : `<small>${hc.tur ? `tur ${hc.tur}` : "hazır ol"}</small>`)); }
+    goster(el.nokta, !!(mc || (ebe && sk.faz === 'ara'))); const guc = mk?.faz === 'cizgi' ? (mk.cizgi[ben].basili ? mk.cizgi[ben].guc : 0) : mk && mk.sira === ben && mk.basili ? mk.guc : mc && mc.guc[ben] > .02 ? mc.guc[ben] : hc && (hc.faz === 'renk' || hc.faz === 'adim') ? Math.max(.01, hc.kalan / hc.turSure) : 0; goster(el.guc, guc > 0); if (guc) el.gucI.style.width = guc * 100 + '%';
     if (mc?.tartisma && mc.tartisma.bekle <= 0) { const t = mc.tartisma, b = t.sayi[t.takim], c = t.sayi[1 - t.takim]; goster(el.guc, true); el.gucI.style.width = 100 * (b + 1) / (b + c + 2) + '%'; }
     goster(el.isim, !!ebe && sk.faz !== 'turSonu'); if (ebe) yaz(el.isim, ek.isimler.map((i, n) => `<div class="${sk.durum[i].hal === 'sakli' ? '' : 'yok'}"><kbd>${n + 1}</kbd>${ad(i)}</div>`).join(''));
     goster(el.kar, !!ebe && sk.faz === 'say'); if (ebe) yaz(el.karB, String(Math.max(1, Math.ceil(sk.say))));
@@ -51,5 +56,5 @@ export function arayuzKur(kok) {
   };
   a.ad = ad; return a;
 }
-export const sonucHtml = (s, ben) => { const mac = s.oyun === 'mac'; return `<div class="tahta kart"><h2>${s.kazandi ? 'Kazandın!' : mac && s.takim < 0 ? 'Berabere' : 'Bu sefer olmadı'}</h2><p>${mac ? `${s.baslik}: ${s.skor[0]} - ${s.skor[1]}` : s.baslik}</p><table>${s.sira.map(i => `<tr class="${i === ben ? 'ben' : ''}"><td>${i === ben ? 'Sen' : ad(i)}</td><td>${s.puan[i]} ${s.birim}${mac && s.asist[i] ? `, ${s.asist[i]} asist` : ''}${mac && s.kapma[i] ? `, ${s.kapma[i]} top kapma` : ''}</td></tr>`).join('')}</table><button class="dugme" data-is="devam">Avluya dön</button></div>`; };
+export const sonucHtml = (s, ben) => { const mac = s.oyun === 'mac'; return `<div class="tahta kart"><h2>${s.kazandi ? 'Kazandın!' : mac && s.takim < 0 ? 'Berabere' : 'Bu sefer olmadı'}</h2><p>${mac ? `${s.baslik}: ${s.skor[0]} - ${s.skor[1]}` : s.baslik}</p><table>${s.sira.map(i => `<tr class="${i === ben ? 'ben' : ''}"><td>${i === ben ? 'Sen' : ad(i)}</td><td>${s.puan[i]} ${s.birim}${mac && s.asist[i] ? `, ${s.asist[i]} asist` : ''}${mac && s.kapma[i] ? `, ${s.kapma[i]} top kapma` : ''}</td></tr>`).join('')}</table><button class="dugme" data-is="tekrar">Bir daha!</button><button class="dugme ikinci" data-is="devam">Avluya dön</button></div>`; };
 export const ozetHtml = (o, toplam) => { const m = [...o.oyunlar.map(x => `${x.ad}: <b>${x.puan}</b> ${x.birim}${x.kazandi ? ', kazandım!' : ''}`)]; if (!o.oyunlar.length) m.push('Bugün hiç oyun oynamadım, hep gezdim.'); if (o.suIcti) m.push(`Şadırvandan <b>${o.suIcti}</b> kere su içtim.`); if (o.meybuz) m.push(`<b>${o.meybuz}</b> meybuz yedim, dilim boyandı.`); if (o.kedi) m.push('Kediyi sevdim.'); return `<div class="defter"><h2>Bugün teneffüste</h2><ul>${m.map(x => `<li>${x}</li>`).join('')}</ul><div class="alt">Kesemde <b>${toplam.misket}</b> misket, bu yaz <b>${toplam.gol}</b> gol</div><p style="text-align:center;margin:18px 0 0"><button class="dugme" data-is="yeni">Yarınki teneffüs</button></p></div>`; };

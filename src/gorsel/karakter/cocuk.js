@@ -1,121 +1,60 @@
-// Çocuk modeli: değişmeyen ipuçları (boy, ten, saç, gözlük, koşu huyu) ve takas edilen kılık.
-import { COCUKLAR, COCUK_BOYU, asilKilik } from '../../sozlesme.js';
-import { Insan, MATCIFT, agizGeo, birlestir, boya, elips, etekAcilir, gozler, gozlukGeo, kabuk, karis, kasGeo, koy, onbellek, ton, torna, uzuv, yapistir, yumusak } from './insan.js';
-import { BILEK, GOVDE, GOVDE_Z, TERLIK_TABAN, takkeGeo, terlikGeo, yelekGeo } from './kilik.js';
+// Çocuk: tek iskeletli, tek parça gövde. Değişmeyen ipuçları (boy, ten, saç, gözlük, koşu huyu) ve takas edilen kılık.
+// Önce yukle.js içindeki karakterHazir beklenmeli.
 import * as THREE from 'three';
+import { COCUKLAR, asilKilik } from '../../sozlesme.js';
+import { BAG_KOL, NO } from './rig.js';
+import { yumusak, deriliMesh, iskeletYap, kumasMal, onbellek, parca, parcaGeo, tenMal, ton } from './model.js';
+import { MASKE, Oynatici, kameraIzle } from './hareket.js';
+import { Yuz } from './yuz.js';
+import { TERLIK_TABAN, takkeGeo, takkeMal, takkeOturt, terlikGeo, terlikMal, yelekGeo, yelekMal } from './kilik.js';
 
-const OLCU = { L1: 0.215, L2: 0.215, ayak: BILEK, taban: TERLIK_TABAN, kalcaX: 0.068, omuzX: 0.146, omuzY: 0.305, K1: 0.17, K2: 0.165, boyun: 0.37 };
-const E = { rx: 0.205, ry: 0.198, rz: 0.19 }, KY = 0.2; // kafa elipsi, merkezin boyundan yüksekliği
+const IRIS = [0x6b4022, 0x4f7a4a, 0x3d2413, 0x4a7ea0, 0x5a3a20, 0x3f7f86, 0x3a2414, 0x6a4a86, 0x46301c, 0x7a5228], CORAP = [0xf4f1ea, 0xf3d9e2, 0xe3e0d2, 0xcfdcf0, 0xe9e2d0, 0xffffff, 0xd8d0c2, 0xe7dcf6, 0xc9cdd4, 0xffffff];
+const SAC = ['dagin', , 'gur', 'yan', 'fir', , 'kivir', , 'dalga'], EN = [1, 1, 1.05, .97, 1, 1, .98, 1, .98, 1.02], BAS = 1.07; // en: gövde kalınlığı (değişmez ipucu)
+export const cocukRenk = id => { const c = COCUKLAR[id], kiz = c.sac === 'ortu', kir = ton(c.ten, 0x6a2016, .6), sacT = ton(c.sacRenk, 0xc08a60, [.2, 0, .07, .24, .12, 0, .1, 0, .06][id] || .1); return { ten: [c.ten, ton(c.ten, 0xe0503a, .42)], tisort: [c.tisort, ton(c.tisort, kiz ? c.sacRenk : 0x5a5048, kiz ? .55 : .24)], pantolon: [c.pantolon, ton(c.pantolon, 0x101014, .35)], corap: [CORAP[id]], sac: [c.sacRenk, sacT], ortu: [c.sacRenk, ton(c.sacRenk, 0x8a3050, .38)], gozluk: [id === 5 ? 0xb0486a : id === 3 ? 0x26262e : 0x4a2f1c], dikis: [id === 6 ? 0xf2efe6 : kiz ? ton(c.tisort, c.sacRenk, .7) : ton(c.pantolon, 0xe8c890, id === 0 ? .55 : .3)], paca: [ton(c.pantolon, 0xffffff, .28), ton(c.pantolon, 0xffffff, .1)], cil: [ton(c.ten, 0x9a5226, .5)], dugme: [ton(c.tisort, 0x4a5a80, .55)],
+  dudak: [kir, ton(c.ten, 0xd05a50, .55)], agizici: [0x4a1416, 0x7a2a28], dis: [0xfffaf0], dil: [0xe0807c, 0xc86464], gozak: [0xf7f7f4, 0xb9c1cf], iris: [IRIS[id], ton(IRIS[id], 0x0a0503, .78)], bebek: [0x0a0605], parlak: [0xffffff], kirpik: [0x20130e], kas: [kiz ? ton(c.ten, 0x3a2018, .8) : ton(c.sacRenk, 0x000000, .15)], kapak: [c.ten, ton(c.ten, 0xa04a34, .5)] }; };
 
-function kafaGeo(c) {
-  const l = [boya(elips(E.rx, E.ry, E.rz, 20, 14), c.ten)], pembe = ton(c.ten, 0xe8604f, 0.36), ortu = c.sac === 'ortu';
-  l.push(boya(koy(elips(0.022, 0.018, 0.02, 8, 6), 0, -0.042, E.rz * 0.985), ton(c.ten, 0xd9694f, 0.16)));
-  for (const s of [1, -1]) {
-    l.push(boya(yapistir(new THREE.CircleGeometry(0.031, 12).scale(1, 0.75, 1), E, s * 0.113, -0.062, 0.003), pembe));
-    if (!ortu) l.push(boya(koy(elips(0.022, 0.042, 0.032, 8, 6), s * (E.rx + 0.004), -0.018, 0.0, 0, s * -0.35, 0), c.ten), boya(koy(elips(0.012, 0.024, 0.018, 6, 5), s * (E.rx + 0.016), -0.018, 0.008, 0, s * -0.35, 0), pembe));
-  }
-  if (ortu) {
-    const koyu = ton(c.sacRenk, 0x3a2430, 0.18);
-    const f = (x, y, z) => { const a = Math.sqrt((x / 0.8) ** 2 + ((y + 0.06) / 0.8) ** 2); return z > 0 ? karis(0.9, 1.085, yumusak(0.9, 1.04, a)) : 1.085; };
-    l.push(boya(kabuk(E, 26, 18, f), c.sacRenk));
-    // omza inen etek ve arkada üçgen uç
-    l.push(boya(torna([[0.19, -0.268], [0.186, -0.25], [0.158, -0.215], [0.146, -0.18], [0.16, -0.13], [0.178, -0.09]], 20, 0.86), (u, x, y) => y < -0.25 ? koyu : c.sacRenk));
-    l.push(boya(koy(elips(0.085, 0.13, 0.022, 10, 8), 0, -0.262, -0.142, 0.1), (u, x, y) => y < -0.355 ? koyu : c.sacRenk));
-    l.push(boya(koy(elips(0.026, 0.02, 0.018, 8, 6), 0, -0.196, 0.118), koyu));
-  } else {
-    const kv = c.sac === 'kivircik';
-    const cizgi = (x, z) => karis(kv ? -0.42 : -0.5, 0.45 + (kv ? 0 : 0.07 * Math.sin(x * 11 + 1)), yumusak(-0.25, 0.5, z));
-    l.push(boya(kabuk(E, 24, 15, (x, y, z) => karis(0.93, 1.06, yumusak(-0.07, 0.07, y - cizgi(x, z)))), c.sacRenk));
-    if (kv) { // bukleler
-      const buk = (x, y, z, k, r, i) => l.push(boya(koy(elips(r, r, r, 7, 5), x * E.rx * k, y * E.ry * k, z * E.rz * k), i % 3 ? c.sacRenk : ton(c.sacRenk, 0x8a5a3a, 0.18)));
-      for (let i = 0; i < 34; i++) {
-        const y = 1 - (i + 0.5) / 34 * 1.45, a = i * 2.39996, r = Math.sqrt(1 - y * y), x = Math.cos(a) * r, z = Math.sin(a) * r;
-        if (y < cizgi(x, z) + 0.06 || (z > 0.3 && y < 0.62)) continue; buk(x, y, z, y > 0.55 ? 0.94 : 1.04, 0.052, i);
-      }
-      for (let i = -3; i <= 3; i++) buk(Math.sin(i * 0.33) * 0.9, 0.46 - Math.abs(i) * 0.035, Math.cos(i * 0.33) * 0.9, 1.0, 0.03, i + 3);
-    }
-  }
-  if (c.gozluk) l.push(gozlukGeo(E, -0.004, 0x2b2b33, 0.054, 0.078));
-  return birlestir(l).translate(0, KY, 0);
+// Yüz farkları: baş yüzeyinde yumuşak bükme. goz: göz büyüklüğü, ara: göz aralığı (m), bz/bx: burun çıkıntısı/genişliği, cene: çene genişliği, uzun: çene boyu, yan: yanak, agiz: ağız genişliği, kas: kaş kalınlığı, kasY: kaş yeri
+const YUZ = [{ goz: .04, cene: -.03, kas: .15 }, { goz: .12, bz: -.004, agiz: -.1 }, { goz: -.05, bz: .005, bx: .3, cene: .07, yan: .003, kas: .55, agiz: .15 }, { goz: .1, bz: -.003, cene: -.08, uzun: -.004, kas: -.3, agiz: -.12 }, { goz: -.12, bz: .004, cene: .05, uzun: .006, kas: .5, kasY: -.004, ara: .002 },
+  { goz: .02, bz: .001, agiz: .1, ara: -.002, kas: .1 }, { goz: .06, bx: .35, bz: .002, yan: .006, cene: .06, agiz: .22, kas: .25 }, { goz: .18, bz: -.005, bx: -.12, agiz: -.2, kas: -.25 }, { goz: -.04, bz: .007, cene: -.06, uzun: .011, kas: .35, agiz: .05 }, { goz: .08, bx: .15, yan: .004, agiz: .18, kasY: .003 }];
+const G = (a, r) => Math.exp(-a / r / r), tut = [0, 0, 0];
+function buk(k, M, kiz, x, y, z) {
+  let X = Math.abs(x), s = x < 0 ? -1 : 1, v = y - M[1], w = z - M[2]; const on = yumusak(.0, .06, w); if (v < -.17) { tut[0] = x; tut[1] = y; tut[2] = z; return tut; }
+  if (k.kas || k.kasY) { const g = on * G((v - .05) ** 2, .011) * G((X - .052) ** 2, .036); v += (v - .052) * (k.kas || 0) * g + (k.kasY || 0) * g; } const dx = X - .052, dy = v - .003, ge = on * G(dx * dx + dy * dy, .036); X += dx * (k.goz || 0) * ge + (k.ara || 0) * ge; v += dy * (k.goz || 0) * ge;
+  const gb = G(X * X, .021) * G((v + .026) ** 2, .026) * yumusak(.085, .115, w); w += (k.bz || 0) * gb; X *= 1 + (k.bx || 0) * gb; const gy = on * G((X - .062) ** 2 + (v + .055) ** 2, .03); X += (k.yan || 0) * gy * .6; w += (k.yan || 0) * gy * .5; X *= 1 + (k.agiz || 0) * on * G((v + .0835) ** 2, .018) * G(X * X, .035);
+  if (!kiz) { const j = yumusak(-.02, -.1, v) * yumusak(-.05, .0, w); X *= 1 + (k.cene || 0) * j; v -= (k.uzun || 0) * yumusak(-.06, -.125, v) * on; } tut[0] = X * s; tut[1] = v + M[1]; tut[2] = w + M[2]; return tut;
+}
+function yuzBuk(geo, id, kiz, M, kay = [0, 0, 0], morf) {
+  const p = geo.attributes.position, k = YUZ[id]; for (let i = 0; i < p.count; i++) { const a = p.getX(i) + kay[0], b = p.getY(i) + kay[1], c = p.getZ(i) + kay[2]; if (b < M[1] - .17) continue; const [x, y, z] = buk(k, M, kiz, a, b, c); p.setXYZ(i, x - kay[0], y - kay[1], z - kay[2]); if (morf) for (const m of morf) { const dx = m.getX(i), dy = m.getY(i), dz = m.getZ(i); if (!dx && !dy && !dz) continue; const q = buk(k, M, kiz, a + dx, b + dy, c + dz); m.setXYZ(i, q[0] - x, q[1] - y, q[2] - z); } } return geo;
+}
+const EK = [['dikis_p', 'paca'], ['dikis_t'], ['kargo', 'dikis_p'], ['paca', 'yaka_p', 'dugmeler'], ['kargo', 'dikis_p'], [], ['serit'], ['dikis_t'], ['dikis_p', 'yaka_p', 'dugmeler'], []], ORTU = [, 1, , , , 0, , 2, , 1], CIL = [3, 9];
+
+/** Yelek giyiliyken altında kalan tişört içeri çekilir: hareket ederken yelekten taşmaz */
+function icCek(geo, S, kiz) {
+  const p = geo.attributes.position, n = geo.attributes.normal, bas = p.count, c = Math.cos(BAG_KOL), s = Math.sin(BAG_KOL), alt = kiz ? .515 : .528; let ust = 0; for (const a of [kiz ? 'tunik' : 'tisort']) ust += parca(a).nv;
+  for (let i = 0; i < Math.min(ust, bas); i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), X = Math.abs(x), a = (X - S[0]) * c - (y - S[1]) * s, u = (X - S[0]) * s + (y - S[1]) * c, kol = a > 0 && Math.abs(u) < .075 ? yumusak(.012, -.004, a) : 1, on = z > -.02 ? yumusak(.036, .05, X - .23 * Math.max(0, y - .8)) : 1, k = .0145 * kol * on * yumusak(alt, alt + .03, y) * yumusak(.93, .9, y) * yumusak(.115, .1, X * yumusak(.86, .9, y)); if (k > 0) p.setXYZ(i, x - n.getX(i) * k, y - n.getY(i) * k, z - n.getZ(i) * k); } return geo;
 }
 
-function geometriler(id) {
-  const c = COCUKLAR[id], kiz = c.sac === 'ortu', L = OLCU, g = {}, ts = c.tisort, pn = c.pantolon, golge = ton(ts, 0x7a6a5a, 0.22), pk = ton(pn, 0x10100c, 0.25);
-  const ust = [boya(torna(GOVDE, 20, GOVDE_Z), (u, x, y) => y > 0.366 ? golge : ts), boya(koy(torna([[0.05, 0.34], [0.05, 0.42]], 10), 0, 0, 0), c.ten)];
-  ust.push(boya(torna([[0, -0.075], [0.07, -0.066], [0.118, -0.035], [0.133, 0.0], [0.133, 0.02]], 16, 0.78), pn));
-  if (kiz) { for (const y of [0.1, 0.17, 0.24]) ust.push(boya(koy(elips(0.011, 0.011, 0.006, 6, 4), 0, y, 0.112), ton(c.sacRenk, 0x402030, 0.35))); }
-  else {
-    ust.push(boya(torna([[0.143, -0.022], [0.14, 0.02]], 20, GOVDE_Z), golge)); // tişört eteği
-    ust.push(boya(koy(new THREE.BoxGeometry(0.02, 0.1, 0.006), 0, 0.29, 0.108, -0.14), golge)); // düğme patı
-    for (const s of [1, -1]) ust.push(boya(koy(elips(0.036, 0.011, 0.026, 8, 5), s * 0.034, 0.366, 0.052, 0.55, 0, s * -0.35), golge)); // yaka
-  }
-  g.govde = birlestir(ust);
-  g.kafa = kafaGeo(c);
-  const go = gozler(E, { x: 0.078, renk: [0x4a2a16, 0x35506a, 0x2a1810, 0x3f6b3a, 0x4a2f1a, 0x5a3a1c, 0x2a1810, 0x4a6a4a, 0x2a1c14, 0x5a3a1c][id] });
-  if (kiz) go.geo = birlestir([go.geo, ...[1, -1].map(s => boya(koy(elips(0.016, 0.005, 0.005, 6, 4), s * 0.113, 0.026, E.rz * 0.86, 0, s * 0.5, s * 0.6), 0x1c1210))]); // kirpik
-  g.goz = { geo: go.geo, y: KY - 0.006 };
-  g.kas = kasGeo(E, 0.071, kiz ? 0x4a3020 : ton(c.sacRenk, 0x000000, 0.15), { kalin: kiz ? 0.006 : 0.009 }).translate(0, KY, 0);
-  g.agiz = { geo: agizGeo(E, -0.092, 0.036), y: KY - 0.092 };
-  // kollar: erkeklerde kısa, kızlarda uzun kol
-  const el = s => [boya(koy(elips(0.03, 0.039, 0.034, 8, 6), 0, -L.K2, 0.002), c.ten), boya(koy(elips(0.011, 0.022, 0.012, 6, 5), -s * 0.012, -L.K2 + 0.006, 0.032, -0.5), c.ten)];
-  g.ustKol = kiz ? birlestir([boya(uzuv(0.052, 0.044, L.K1, 10), ts)])
-    : birlestir([boya(uzuv(0.045, 0.035, L.K1, 10), c.ten), boya(torna([[0.05, -0.105], [0.054, -0.1], [0.055, -0.04], [0.053, 0.0], [0.044, 0.032], [0.022, 0.05], [0, 0.054]], 12), (u, x, y) => y < -0.099 ? golge : ts)]);
-  g.onKol = [1, -1].map(s => birlestir([...el(s), kiz ? boya(torna([[0.03, -0.142], [0.043, -0.138], [0.041, -0.1], [0.044, 0.0], [0.036, 0.028], [0, 0.044]], 10), (u, x, y) => y < -0.12 ? ton(c.sacRenk, ts, 0.3) : ts) : boya(uzuv(0.036, 0.027, L.K2 - 0.03, 10), c.ten)]));
-  // bacaklar: kızlarda bol şalvar
-  g.uyluk = birlestir([boya(kiz ? uzuv(0.064, 0.066, L.L1, 10, 0.07) : uzuv(0.066, 0.053, L.L1, 12), pn)]);
-  const corap = [0xf4f1ea, 0xf3d9e2, 0, 0xcfdcf0, 0xe9e2d0, 0xffffff, 0, 0xe7dcf6, 0xd9d9d9, 0xffffff][id] || c.ten;
-  g.baldir = birlestir([kiz ? boya(torna([[0.03, -0.176], [0.04, -0.17], [0.04, -0.152], [0.07, -0.135], [0.077, -0.08], [0.068, 0.0], [0.048, 0.048], [0, 0.068]], 12), (u, x, y) => y < -0.15 ? pk : pn)
-    : boya(torna([[0.04, -0.176], [0.051, -0.178], [0.052, -0.155], [0.049, -0.09], [0.053, 0.0], [0.038, 0.038], [0, 0.053]], 12), (u, x, y) => y < -0.156 ? pk : pn), boya(uzuv(0.031, 0.031, L.L2, 8), corap)]);
-  g.ayak = birlestir([boya(koy(elips(0.038, 0.03, 0.082, 8, 6), 0, -0.02, 0.028), corap)]);
-  if (kiz) g.etek = etekAcilir(boya(torna([[0.196, -0.165], [0.192, -0.148], [0.172, -0.1], [0.152, -0.04], [0.14, 0.02], [0.136, 0.05]], 22, 0.82), (u, x, y) => y < -0.15 ? ton(c.sacRenk, ts, 0.25) : ts), 0.05, 0.215);
-  return g;
-}
-
-const elSalla = (h, t, sag = 1) => { h['ex' + sag] = (sag ? -1 : 1) * (0.29 + Math.sin(t * 9) * 0.07); h['ey' + sag] = 0.54; h['ez' + sag] = 0.05; h['px' + sag] = sag ? -1 : 1; h['py' + sag] = -0.8; h['pz' + sag] = 0; };
-const iki = f => { f(0, 1); f(1, -1); };
-const POZLAR = {
-  otur(h) {
-    h.kw = 1; h.ky = 0.118; h.kz = -0.05; h.gx = 0.1; h.hx = -0.02; h.cok = 1; h.ey = 0.42; h.ez = 1.12;
-    iki((i, s) => { h['bx' + i] = -1.42; h['by' + i] = s * 0.92; h['bz' + i] = 0; h['dx' + i] = 2.05 + (i ? 0.12 : 0); h['dy' + i] = s * (i ? 1.32 : 1.55); h['f' + i] = h['bx' + i] + h['dx' + i] + 0.35; h['ex' + i] = s * 0.17; h['ey' + i] = 0.075; h['ez' + i] = 0.17; h['px' + i] = s; h['pz' + i] = -0.6; });
-  },
-  say(h, ins, t) {
-    h.gx = 0.28 + Math.sin(t * 2.4) * 0.02; h.hx = 0.42; h.ag = 0.35; h.gk = 0.07;
-    iki((i, s) => { h['bx' + i] = i ? 0.12 : -0.12; h['ex' + i] = s * 0.058; h['ey' + i] = 0.478 + (i ? 0.008 : 0); h['ez' + i] = 0.285; h['px' + i] = s * 0.75; h['py' + i] = -0.7; h['pz' + i] = 0.35; });
-  },
-  nisan(h) {
-    h.kw = 1; h.ky = 0.268; h.kz = -0.06; h.gx = 1.0; h.hx = -0.82; h.gy = 0.12; h.cok = 0.8; h.ey = 0.62; h.ez = 1.2; h.ag = 0.25;
-    h.bx0 = -1.5; h.dx0 = 1.52; h.by0 = 0.32; h.f0 = 0; h.bx1 = 0.12; h.dx1 = 1.45; h.by1 = -0.1; h.f1 = 1.05;
-    h.ex1 = -0.1; h.ey1 = 0.31; h.ez1 = 0.33; h.px1 = -0.8; h.py1 = 0.6; h.pz1 = 0; h.ex0 = 0.15; h.ey0 = 0.13; h.ez0 = 0.2; h.px0 = 1; h.pz0 = -0.3; h.py0 = 0.3;
-  },
-  sut(h, ins) {
-    const t = ins.sutT; if (t < 0.1) { h.bx1 = 0.75; h.dx1 = 1.25; h.f1 = 1.2; h.gx = 0.12; h.gy = -0.25; } else if (t < 0.25) { h.bx1 = -1.25; h.dx1 = 0.12; h.f1 = -0.9; h.gx = -0.22; h.gy = 0.3; } else { h.bx1 = -0.5; h.dx1 = 0.4; h.gx = -0.05; }
-    h.bx0 = 0.06; h.dx0 = 0.18; h.ex0 = 0.33; h.ey0 = 0.24; h.ez0 = 0.16; h.ex1 = -0.36; h.ey1 = 0.2; h.ez1 = -0.14; h.kas = -0.006; h.ey = 0.6; h.ez = 1.15;
-  },
-  sevin(h, ins, t) {
-    const s1 = Math.sin(ins.pozT * 11.2) * 0.04; h.hx = -0.16; h.gx = -0.05; h.ag = 1; h.kas = 0.014; h.gk = 0.8;
-    iki((i, s) => { h['ex' + i] = s * (0.285 + s1); h['ey' + i] = 0.6; h['ez' + i] = 0.03; h['px' + i] = s; h['py' + i] = -0.3; h['pz' + i] = -0.2; h['bx' + i] = i ? -0.35 : 0; h['dx' + i] = i ? 0.75 : 0.25; h['bz' + i] = s * 0.12; h['f' + i] = 0.3; });
-  },
-  uzul(h) {
-    h.hx = 0.48; h.gx = 0.2; h.ag = -0.45; h.gk = 0.62; h.kas = 0.004;
-    iki((i, s) => { h['ex' + i] = s * 0.165; h['ez' + i] = 0.085; });
-  },
-  el(h, ins, t) { elSalla(h, t); h.ag = 0.95; h.hz = 0.08; h.kas = 0.01; h.gz = 0.03; },
-};
+export const POZLAR = { otur: { klip: 'otur' }, say: { klip: 'say' }, nisan: { klip: 'nisan' }, sevin: { klip: 'sevin', cesit: ['sevin', 'sevin2', 'sevin3'] }, uzul: { klip: 'uzul', cesit: ['uzul', 'uzul2', 'uzul3'] }, el: { klip: 'el', maske: MASKE.SAGKOL } };
 
 /** @returns {{grup: THREE.Group, guncelle(dt, c): void, kilikGiy(kilik): void}} */
 export function cocukYap(id) {
-  const c = COCUKLAR[id], sac = c.sac, geo = onbellek('cocuk' + id, () => geometriler(id));
-  const ins = new Insan({ olcu: OLCU, geo, olcek: c.boy * COCUK_BOYU / 1.31, kosu: c.kosu, tohum: id, pozlar: POZLAR, etekAc: 1.05 });
-  ins.grup.name = c.ad;
-  const takke = ins.mesh(ins.kafa, takkeGeo(id), MATCIFT), ko = sac === 'ortu' ? 1.045 : sac === 'kivircik' ? 1.075 : 1.0;
-  takke.position.set(0, KY + 0.1, -0.012); takke.rotation.x = -0.09; takke.scale.set(ko, sac === 'kisa' ? 0.95 : 1, ko * 0.95);
-  const yelek = ins.mesh(ins.govde, yelekGeo(id), MATCIFT), terlik = ins.bacak.map(b => ins.mesh(b.ayak, terlikGeo(id), MATCIFT)), giyili = {};
+  const c = COCUKLAR[id], kiz = c.sac === 'ortu', grup = new THREE.Group(), ic = new THREE.Group(), olcek = c.boy * .985, { kemik, iskelet, R } = iskeletYap('cocuk'), renk = cocukRenk(id), sac = 'sac_' + SAC[id];
+  grup.name = c.ad; grup.add(ic); ic.scale.set(olcek * EN[id], olcek, olcek * EN[id]); ic.add(kemik[0]);
+  const kumas = y => onbellek('kumas' + id + !!y, () => (y ? g => icCek(g, R.poz[NO.ustkolL], kiz) : g => g)(parcaGeo((kiz ? ['tunik', 'salvar', 'lastik', 'ortu' + ORTU[id], 'corap'] : ['tisort', ...(EK[id].includes('yaka_p') ? [] : ['yaka']), 'pantolon', 'corap']).concat(EK[id]).map(parca), renk)));
+  const ten = t => onbellek('ten' + id + t, () => yuzBuk(parcaGeo((kiz ? ['bas_k', 'el_k'] : ['bas_e', 'kol_e', sac + (t ? 't' : '')]).concat(c.gozluk ? ['gozluk'] : [], CIL.includes(id) ? ['cil'] : []).map(parca), renk), id, kiz, R.basM));
+  const ek = (g, m) => { const n = deriliMesh(g, m, iskelet); ic.add(n); return n; }, mTen = ek(ten(false), tenMal()); kameraIzle(mTen); const mKumas = ek(kumas(true), kumasMal());
+  const yelek = ek(yelekGeo(kiz), yelekMal(id)), terlik = ek(terlikGeo(id), terlikMal()), takke = new THREE.Mesh(takkeGeo(id), takkeMal(id)); takke.castShadow = takke.receiveShadow = true; takkeOturt(takke, c.sac); kemik[NO.bas].add(takke);
+  const yuz = new Yuz(kiz ? 'yuz_k' : 'yuz_e', 'c' + id, renk, R, kemik[NO.bas], id, { buk: (g, morf) => yuzBuk(g, id, kiz, R.basM, R.poz[NO.bas], morf), gul: [.2, .3, .1, .15, .2, .25, .3, .3, .05, .2][id] });
+  const oyn = new Oynatici({ R, kemik, ic, olcek, huy: c.kosu, tohum: id, pozlar: POZLAR, basOlcek: BAS }), giyili = {}; let taban = 0;
   function kilikGiy(k) {
-    if (k.takke === giyili.takke && k.yelek === giyili.yelek && k.terlik === giyili.terlik) return;
-    const tak = (m, ad, f) => { m.visible = k[ad] >= 0; if (m.visible) m.geometry = f(k[ad]); giyili[ad] = k[ad]; };
-    tak(takke, 'takke', takkeGeo); tak(yelek, 'yelek', yelekGeo); for (const m of terlik) tak(m, 'terlik', terlikGeo);
-    ins.ciplak = !(k.terlik >= 0);
+    if (k.takke !== giyili.takke) { takke.visible = k.takke >= 0; if (takke.visible) { takke.material = takkeMal(k.takke); takke.geometry = takkeGeo(k.takke); } if (!kiz) mTen.geometry = ten(takke.visible); giyili.takke = k.takke; }
+    if (k.yelek !== giyili.yelek) { yelek.visible = k.yelek >= 0; mKumas.geometry = kumas(yelek.visible); if (yelek.visible) yelek.material = yelekMal(k.yelek); giyili.yelek = k.yelek; }
+    if (k.terlik !== giyili.terlik) { terlik.visible = k.terlik >= 0; if (terlik.visible) terlik.geometry = terlikGeo(k.terlik); giyili.terlik = k.terlik; }
   }
   kilikGiy(asilKilik(id));
-  return { grup: ins.grup, guncelle(dt, d) { if (d.kilik) kilikGiy(d.kilik); ins.guncelle(dt, d); }, kilikGiy };
+  return { grup, kilikGiy, oyn, guncelle(dt, d) {
+    if (d.kilik) kilikGiy(d.kilik); if ((d.z ?? 0) < -10.2) terlik.visible = false; else terlik.visible = giyili.terlik >= 0; // camide ayakkabı olmaz
+    taban += ((terlik.visible ? TERLIK_TABAN * olcek : 0) - taban) * (1 - Math.exp(-dt * 12)); grup.position.set(d.x || 0, d.y || 0, d.z || 0); grup.rotation.y = d.yon || 0; ic.position.y = taban;
+    const s = oyn.seyrek(dt, d); if (!s) return; oyn.guncelle(s, d); yuz.guncelle(s, d, d.poz || 'normal', oyn);
+  } };
 }

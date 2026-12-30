@@ -4,7 +4,7 @@ import { NOKTA, DIS_DUVAR, DUVAR } from '../../sim/harita.js';
 import { K, S, Y, P, ag, boya, ton, parlat, cubuk, blok, catiYuzu, kemerDuvar, engel, rastgeleYap, gurultu, malzemeler, zemin, yaprakGeo, TAU } from './avlu-ortak.js';
 import { aski } from './avlu-ic.js';
 
-const TOPRAK = new THREE.Color(0xd6b283), ACIK = new THREE.Color(0xead0a6), OT = new THREE.Color(0x8f9c4c), KOYU = new THREE.Color(0xa8885f);
+const TOPRAK = new THREE.Color(0.92, 0.9, 0.86), ACIK = new THREE.Color(1.16, 1.15, 1.14), KOYU = new THREE.Color(0.66, 0.62, 0.56);
 const yum = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const KAPI = { x0: -3.2, x1: -0.8 }; // z=29 demir kapı aralığı
 
@@ -17,23 +17,23 @@ export function otluk(x, z) {
 }
 export function disZemin() {
   const c = new THREE.Color(), s = NOKTA.saha, a = NOKTA.cinar;
-  return zemin(malzemeler().toprak, -15.2, 15.2, 7.2, 29.2, 0.4, 4, (x, z) => {
+  return zemin(malzemeler().toprak, -15.2, 15.2, 7.2, 29.2, 0.4, (x, z) => {
     const e = Math.max(Math.abs(x - s.x) / s.yariBoy, Math.abs(z - s.z) / s.yariEn) + gurultu(x * 0.7, z * 0.7) * 0.25;
     c.copy(TOPRAK).lerp(ACIK, 1 - yum(0.7, 1.15, e)); // aşınmış saha
     for (const kx of [s.x - s.yariBoy, s.x + s.yariBoy]) c.lerp(KOYU, 0.35 * (1 - yum(0.4, 1.7, Math.hypot(x - kx, (z - s.z) * 0.8)))); // kale önü eşelenmiş
-    c.lerp(KOYU, 0.45 * (1 - yum(1, 3.4, Math.hypot(x - a.x, z - a.z)))); c.lerp(OT, otluk(x, z) * 0.8);
+    c.lerp(KOYU, 0.45 * (1 - yum(1, 3.4, Math.hypot(x - a.x, z - a.z))));
     const kenar = Math.min(15 - Math.abs(x), z - 7.2, 29 - z); return c.multiplyScalar((0.9 + gurultu(x * 0.6 + 7, z * 0.6 + 3) * 0.16) * (0.82 + 0.18 * yum(0, 0.7, kenar)));
-  });
+  }, (x, z) => { const u = Math.max(Math.abs(x - s.x) / s.yariBoy, Math.abs(z - s.z) / s.yariEn); return [otluk(x, z), 0.18 + 0.5 * yum(0.8, 1.3, u) * gurultu(x * 0.9, z * 0.9 + 4) + 0.35 * (1 - yum(1, 3, Math.hypot(x - a.x, z - a.z)))]; });
 }
 
 function duvarlar(g) {
   const M = malzemeler(), H = DIS_DUVAR, D = DUVAR, C = 0xd6cab0, x9 = 9 + D;
-  const d = (x0, x1, z0, z1) => { g.add(blok(M.tas, x0, x1, -0.3, H, z0, z1)); const uz = x1 - x0 > z1 - z0, L = uz ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(L / 0.9)); for (let i = 0; i < n; i++) { const a = (i + 0.5) / n, k = ton(C, 0.92 + gurultu(i * 3.7, x0 + z0) * 0.14); g.add(uz ? K(k, x0 + a * L, H + 0.039, (z0 + z1) / 2, L / n - 0.015, 0.09, D + 0.12) : K(k, (x0 + x1) / 2, H + 0.035, z0 + a * L, D + 0.12, 0.09, L / n - 0.015)); } };
+  const d = (x0, x1, z0, z1) => { g.add(blok(M.moloz, x0, x1, -0.3, H, z0, z1)); const uz = x1 - x0 > z1 - z0, L = uz ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(L / 0.9)); for (let i = 0; i < n; i++) { const a = (i + 0.5) / n, k = ton(C, 0.92 + gurultu(i * 3.7, x0 + z0) * 0.14); g.add(uz ? K(k, x0 + a * L, H + 0.039, (z0 + z1) / 2, L / n - 0.015, 0.09, D + 0.12) : K(k, (x0 + x1) / 2, H + 0.035, z0 + a * L, D + 0.12, 0.09, L / n - 0.015)); } };
   d(-15 - D, -15, 7 + D / 2, 29); d(15, 15 + D, 7 + D / 2, 29);
   d(-15 - D, -x9, 7 - D / 2, 7 + D / 2); d(x9, 15 + D, 7 - D / 2, 7 + D / 2);
   d(-15 - D, KAPI.x0 - 0.4, 29, 29 + D); d(KAPI.x1 + 0.4, 15 + D, 29, 29 + D);
   // demir bahçe kapısı
-  for (const x of [KAPI.x0 - 0.2, KAPI.x1 + 0.2]) g.add(blok(M.tas, x - 0.24, x + 0.24, 0, 2.25, 28.98, 29.44), K(0xe0d6bf, x, 2.3, 29.21, 0.6, 0.1, 0.58), Y(0xd6cab0, x, 2.48, 29.21, 0.16, 10));
+  for (const x of [KAPI.x0 - 0.2, KAPI.x1 + 0.2]) g.add(blok(M.moloz, x - 0.24, x + 0.24, 0, 2.25, 28.98, 29.44), K(0xe0d6bf, x, 2.3, 29.21, 0.6, 0.1, 0.58), Y(0xd6cab0, x, 2.48, 29.21, 0.16, 10));
   const Z = 29.2, R = 0x3f6b5a, xo = (KAPI.x0 + KAPI.x1) / 2;
   for (const s of [-1, 1]) {
     const a = xo + s * 0.02, b = xo + s * 1.18, q = (u, y) => [a + (b - a) * u, y, Z];
@@ -99,7 +99,7 @@ function cesme(g) {
   g.add(K(0xdcd2bb, x + 0.3, 0.9, z, 0.04, 1.2, 1.14), K(0xf4eee0, x + 0.33, 1.02, z, 0.03, 0.34, 0.34), boya(ag(new THREE.CircleGeometry(0.1, 8).rotateY(Math.PI / 2), P, x + 0.35, 1.02, z), 0xc7a24a));
   g.add(parlat(cubuk(0xc79c3c, [x + 0.33, 0.95, z], [x + 0.52, 0.95, z], 0.026, 8)), parlat(cubuk(0xc79c3c, [x + 0.51, 0.965, z], [x + 0.52, 0.88, z], 0.022, 8)), parlat(K(0xc79c3c, x + 0.46, 1.01, z, 0.025, 0.02, 0.12)));
   // yalak
-  const y = 0.5, a = x + 0.28, b = e.x1; g.add(K(0xd2c7ae, (a + b) / 2, 0.11, z, b - a - 0.04, 0.22, 1.5), K(0xeae1cc, b - 0.05, y - 0.13, z, 0.1, 0.3, 1.56), K(0xeae1cc, (a + b) / 2, y - 0.13, z - 0.73, b - a, 0.3, 0.1), K(0xeae1cc, (a + b) / 2, y - 0.13, z + 0.73, b - a, 0.3, 0.1), parlat(K(0x7fb4bf, (a + b) / 2 - 0.03, 0.4, z, b - a - 0.08, 0.03, 1.38)));
+  const y = 0.5, a = x + 0.28, b = e.x1; g.add(K(0xd2c7ae, (a + b) / 2, 0.11, z, b - a - 0.04, 0.22, 1.5), K(0xeae1cc, b - 0.05, y - 0.13, z, 0.1, 0.3, 1.56), K(0xeae1cc, (a + b) / 2, y - 0.13, z - 0.73, b - a, 0.3, 0.1), K(0xeae1cc, (a + b) / 2, y - 0.13, z + 0.73, b - a, 0.3, 0.1), Object.assign(ag(new THREE.PlaneGeometry(b - a - 0.1, 1.38).rotateX(-Math.PI / 2), M.yuzey, (a + b) / 2 - 0.03, 0.41, z), { castShadow: false }));
   g.add(parlat(S(0xc9ccd0, x + 0.42, 0.56, z + 0.62, 0.045, 0.035, 0.1, 10))); // zincirli tas
 }
 
@@ -124,9 +124,9 @@ function odun(g) {
   for (const s of [0, 1]) g.add(cubuk(0x6d4c30, [s ? e.x1 - 0.03 : e.x0 + 0.03, 0, z], [s ? e.x1 - 0.03 : e.x0 + 0.03, 1.2, z], 0.035, 6));
 }
 
-const YESIL = [0x9cc455, 0x86b147, 0xb2cf62, 0x78a340];
+const YESIL = [0xffffff, 0xe4f0d0, 0xf6e9b4, 0xd2e2c8]; // yaprak fotoğrafının üstüne ton
 function cinar(kok) {
-  const M = malzemeler(), { x, z, r } = NOKTA.cinar, rnd = rastgeleYap(12), g = new THREE.Group(), n = 14;
+  const M = malzemeler(), { x, z, r } = NOKTA.cinar, rnd = rastgeleYap(12), g = new THREE.Group(), n = 22;
   // gövde: kıvrımlı, dipte genişleyen
   const H = [[0, 1.32], [0.18, 1.06], [0.5, 0.9], [1.1, 0.84], [2, 0.8], [3, 0.8], [3.7, 0.9]], pos = [], uv = [], ix = [];
   H.forEach(([y, k], j) => { for (let i = 0; i <= n; i++) { const t = i / n * TAU, d = 1 + 0.09 * Math.sin(t * 5 + y) * (j < 3 ? 1.7 : 0.8) + 0.05 * Math.sin(t * 3 + y * 1.4), R = r * k * d * 0.98; pos.push(Math.sin(t) * R + 0.06 * Math.sin(y), y, Math.cos(t) * R); uv.push(i / n * 3, y / 1.6); } });
@@ -140,9 +140,9 @@ function cinar(kok) {
   g.position.set(x, 0, z); kok.add(g);
   // taç: üç parça, ayrı ayrı salınır
   const tac = [0, 1, 2].map(j => {
-    const k = kum.filter((_, i) => i % 3 === j).map(q => ({ ...q, y: q.y - 3.5, n: 95, b: 0.82 })), m = new THREE.Mesh(yaprakGeo(k, YESIL, rnd), M.yaprak); m.position.set(x, 3.5, z); m.castShadow = m.receiveShadow = true; return m;
+    const k = kum.filter((_, i) => i % 3 === j).map(q => ({ ...q, y: q.y - 3.5, n: 125, b: 0.95 })), m = new THREE.Mesh(yaprakGeo(k, YESIL, rnd), M.yaprak); m.position.set(x, 3.5, z); m.castShadow = m.receiveShadow = true; return m;
   });
-  const ic = new THREE.Group(); for (const q of kum) { const c = boya(ag(new THREE.IcosahedronGeometry(1, 1).scale(q.rx * 0.66, q.ry * 0.66, q.rz * 0.66), P, x + q.x, q.y, z + q.z), ton(0x6f963f, 0.9 + rnd() * 0.2)); ic.add(c); } kok.add(ic);
+  const ic = new THREE.Group(); for (const q of kum) { const c = boya(ag(new THREE.IcosahedronGeometry(1, 1).scale(q.rx * 0.6, q.ry * 0.58, q.rz * 0.6), P, x + q.x, q.y, z + q.z), ton(0x3f5a22, 0.9 + rnd() * 0.2)); c.castShadow = false; ic.add(c); } kok.add(ic);
   return tac;
 }
 
@@ -153,7 +153,7 @@ export function disSabit(g) {
   for (const x of [s.x - s.yariBoy, s.x + s.yariBoy]) for (const k of [-1, 1]) g.add(tas(k > 0 ? 0xcfc6b4 : 0xb9b1a2, x, s.z + k * s.kaleYari, 0.15, rnd, 0.95));
   const b = engel('bisiklet'); [[0xd8392f, 0xf6b93b], [0x2f6fb5, 0x222222], [0x2f9a62, 0xe76f9b]].forEach(([a, c], i) => { const n = bisiklet(a, c); n.position.set(b.x0 + 0.42 + (i % 2) * 0.08, 0, b.z0 + 0.6 + i * 1.15); n.rotation.set(0, i === 1 ? Math.PI : 0, 0); const d = new THREE.Group(); d.add(n); n.rotation.z = i === 1 ? -0.3 : 0.3; g.add(d); });
   const cl = [0, 1, 2].map(i => engel('cali', i)), k = [];
-  for (const c of cl) for (let i = 0; i < 5; i++) { const t = i / 4 * TAU, m = i < 4 ? c.r * 0.42 : 0, q = { x: c.x + Math.sin(t) * m, y: i < 4 ? 0.42 : 0.72, z: c.z + Math.cos(t) * m, rx: c.r * 0.5, ry: i < 4 ? 0.42 : 0.42, rz: c.r * 0.5, n: 46, b: 0.36 }; k.push(q); g.add(boya(ag(new THREE.IcosahedronGeometry(1, 1).scale(q.rx * 0.88, q.ry * 0.88, q.rz * 0.88), P, q.x, q.y, q.z), 0x55792f)); }
-  const cali = new THREE.Mesh(yaprakGeo(k, [0x83ab45, 0x74993c, 0x97b955], rnd), malzemeler().yaprak); cali.castShadow = cali.receiveShadow = true;
+  for (const c of cl) for (let i = 0; i < 5; i++) { const t = i / 4 * TAU, m = i < 4 ? c.r * 0.42 : 0, q = { x: c.x + Math.sin(t) * m, y: i < 4 ? 0.42 : 0.72, z: c.z + Math.cos(t) * m, rx: c.r * 0.5, ry: i < 4 ? 0.42 : 0.42, rz: c.r * 0.5, n: 80, b: 0.42 }; k.push(q); g.add(boya(ag(new THREE.IcosahedronGeometry(1, 1).scale(q.rx * 0.88, q.ry * 0.88, q.rz * 0.88), P, q.x, q.y, q.z), 0x35501f)); }
+  const cali = new THREE.Mesh(yaprakGeo(k, [0xe9f2d8, 0xcfe0bd, 0xffffff], rnd), malzemeler().cali); cali.castShadow = cali.receiveShadow = true;
   return { tac: cinar(g), cali };
 }

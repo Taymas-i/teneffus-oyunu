@@ -1,11 +1,11 @@
 // "Çanak Çömlek Patladı!": ebe gördüğünü İSMİYLE bağırır. Yanlış isim = patladı, yeniden sayar.
-import { yeniCocuk } from '../sozlesme.js';
+import { yeniCocuk, asilKilik } from '../sozlesme.js';
 import { ASKILAR, NOKTA, TAKILMA } from '../sim/harita.js';
 import { yurut, ayir, isin, aciFark } from '../sim/hareket.js';
 import { rastgele } from '../sim/rastgele.js';
 import { avluBot } from '../bot/avlu.js';
 
-export const SOBE = NOKTA.sobe, GORUS = 13, SOBE_R = 1.05, PARCA = ['takke', 'yelek', 'terlik'];
+export const SOBE = NOKTA.sobe, GORUS = 13, SOBE_R = 1.05, PARCA = ['yelek', 'takke', 'terlik'];
 const SAY = 18, SAY_OYUNCU = 9, SAY_TEKRAR = 7, TUR_SURE = 110;
 
 /** kur(oyuncuSayisi, tohum, insanlar): insan ebe daha kısa sayar (ekranı karanlık) */
@@ -18,7 +18,7 @@ export function kur(n = 4, tohum = 1, insanlar = [0]) {
 function turKur(d) {
   const r = d.r; d.ebe = d.ebeler[d.tur]; d.durum = {}; d.saskin = []; d.kovala = null; d.patlama = 0; d.seriPatlama = 0; d.kalan = TUR_SURE; d.soguk = 0;
   d.aski = ASKILAR.map(a => ({ ...a, kilik: { takke: Math.floor(r() * 10), yelek: Math.floor(r() * 10), terlik: Math.floor(r() * 10) }, sira: 0 }));
-  for (let i = 0; i < 10; i++) { const c = d.cocuklar[i]; c.kilik = { takke: i, yelek: i, terlik: i }; c.kikir = 0; c.poz = 'normal'; c.comel = false; }
+  for (let i = 0; i < 10; i++) { const c = d.cocuklar[i]; c.kilik = asilKilik(i); c.kikir = 0; c.poz = 'normal'; c.comel = false; }
   for (let i = 0; i < d.n; i++) {
     const c = d.cocuklar[i], a = -0.9 + i * 0.6; c.x = SOBE.x + Math.sin(a) * 2.6; c.z = SOBE.z + 1 + Math.cos(a) * 1.6; c.yon = Math.PI; c.vx = c.vz = 0;
     if (i !== d.ebe) d.durum[i] = { hal: 'sakli', hareketsiz: 0, nefes: 1, saskinHak: 2, uzaklasti: false, taninma: 0, takasBekle: 0 };
@@ -88,7 +88,7 @@ function sakliAdim(d, i, c, q, g, o, dt) {
   if (g.otur && !o.otur && !kovalaniyor) c.poz = c.poz === 'otur' ? 'normal' : 'otur';
   if (g.etkilesim && !o.etkilesim && !kovalaniyor && !q.takasBekle) {
     const ark = yakinArkadas(d, i), a = yakinAski(d, c);
-    if (a) { q.takasBekle = .35; const p = PARCA[a.sira++ % 3]; [a.kilik[p], c.kilik[p]] = [c.kilik[p], a.kilik[p]]; d.olaylar.push({ tur: 'kilik', kim: i, parca: p, x: c.x, z: c.z }); }
+    if (a) { q.takasBekle = .35; const p = PARCA[a.sira++ % 3]; [a.kilik[p], c.kilik[p]] = [c.kilik[p], a.kilik[p]]; d.olaylar.push({ tur: 'kilik', kim: i, parca: p, takili: c.kilik[p] >= 0, x: c.x, z: c.z }); }
     else if (ark >= 0) { q.takasBekle = 1; const k = d.cocuklar[ark]; [k.kilik, c.kilik] = [c.kilik, k.kilik]; d.olaylar.push({ tur: 'takas', kim: i, diger: ark, x: c.x, z: c.z }); }
   }
   if (g.ikincil && !o.ikincil && q.saskinHak > 0) {

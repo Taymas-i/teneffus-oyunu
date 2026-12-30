@@ -108,7 +108,7 @@ performans ve saygı çizgisi için bakıp rapor verir.
 - Çalıştır: `node sunucu.js`, sonra http://localhost:5173
 - Test: `node --test`
 - Ekran görüntüsü (Edge/Chrome ile): `node araclar/cek.js "/index.html?dene=mac&sn=12" cikti.png`
-  - `dene` = ders, misket, mac, saklambac veya serbest; `sn` kadar botla ileri sarar.
+  - `dene` = ders, misket, mac, saklambac, hoca veya serbest; `sn` kadar botla ileri sarar.
     Ek: `dur=FAZ`, `ebe=ID`, `yaw`, `pitch`, `x`, `z`, `tohum`
   - Tek model: `/onizleme.html?m=mekan/cami.js&f=camiYap&k=0,2,-11&b=0,2,-20`
 - Gerçek tuşlarla oynat, görüntü ve FPS al (ekran kartıyla, hızlı): `node araclar/oyna.js senaryo.mjs cikti/`

@@ -10,7 +10,8 @@ export function bosGirdi() {
 }
 
 /** Kıyafet parçaları takas edilebilir; değer = parçanın asıl sahibinin id'si, -1 = yok */
-export function asilKilik(id) { return { takke: id, yelek: id, terlik: id }; }
+/** Kılık parçaları. takke = başlık yuvası: 6 numara takke, diğerleri şapka; -1 başı açık (çoğu çocuk). */
+export function asilKilik(id) { return { takke: id === 6 ? 6 : -1, yelek: id, terlik: id }; }
 
 /** poz: 'normal' | 'otur' | 'say' (gözünü kapatıp sayar) | 'nisan' (çömelip misket) | 'sut' | 'sevin' | 'uzul' | 'el' (el sallar) */
 /** c.anim: tek seferlik hareket { ad, t, sure }. t'yi SİM ilerletir, bitince null yapar; görsel yalnız okur.
@@ -21,7 +22,7 @@ export function yeniCocuk(id, x, z, yon = 0) {
   return { id, x, z, y: 0, yon, vx: 0, vz: 0, vy: 0, comel: false, poz: 'normal', anim: null, nefes: 1, kilik: asilKilik(id) };
 }
 
-// id 0-3 oynayan dört çocuk, 4-9 avludaki diğerleri. takke/yelek/terlik = renk (herkesin bir takkesi/başlığı olur).
+// id 0-3 oynayan dört çocuk, 4-9 avludaki diğerleri. takke/yelek/terlik = parçanın rengi (başlığı çoğu çocuk takmaz, askıda durur).
 // boy ölçek, kosu animasyon huyu: kıyafet değişse de bunlar değişmez (saklambaç ipucu).
 export const COCUKLAR = [
   { ad: 'Yusuf',  boy: 1.00, ten: 0xe8b48a, sac: 'kisa',     sacRenk: 0x3a2418, gozluk: false, tisort: 0xf2efe6, pantolon: 0x35507a, takke: 0xffffff, yelek: 0xd8432f, terlik: 0x2b6cb0, kosu: 'duz' },

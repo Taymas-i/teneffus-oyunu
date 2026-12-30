@@ -7,12 +7,10 @@ import { K, S, Y, P, ag, boya, ton, parlat, cubuk, blok, catiYuzu, kemerDuvar, e
 const MERMER = 0xf1ece0, KREM = 0xf0e3c6, TUGLA = 0xc4694a, KURSUN = 0x8d9aa3, AHSAP = 0x8a5a34;
 
 export function icZemin() {
-  const M = malzemeler(), c = new THREE.Color();
-  return zemin(M.doseme, -9.2, 9.2, -7, 7.2, 0.4, 7, (x, z) => {
-    const duvar = Math.min(9 - Math.abs(x), 7.2 - z), g = gurultu(x * 0.5 + 9, z * 0.5) * 0.14, r = Math.hypot(x, z);
-    let k = 0.9 + g; k *= 0.8 + 0.2 * Math.min(1, Math.max(0, duvar) / 0.8); const islak = r < 2.5 + gurultu(x * 1.5, z * 1.5) * 0.7 ? 0.8 : 1; k *= islak;
-    return c.setRGB(k, k * 0.985, k * (0.95 + (islak < 1 ? 0.05 : 0)));
-  });
+  const M = malzemeler(), c = new THREE.Color(), kenar = (x, z) => Math.min(9 - Math.abs(x), 7.2 - z);
+  return zemin(M.doseme, -9.2, 9.2, -7, 7.2, 0.3, (x, z) => {
+    const g = gurultu(x * 0.5 + 9, z * 0.5) * 0.14, k = (0.93 + g) * (0.78 + 0.22 * Math.min(1, Math.max(0, kenar(x, z)) / 0.7)); return c.setRGB(k, k * 0.985, k * 0.96);
+  }, (x, z) => [Math.max(0, 1.15 - Math.hypot(x, z) / 2.6), 0.62 * Math.max(0, 1 - kenar(x, z) / 0.8) + 0.3 * gurultu(x * 0.8 + 3, z * 0.8)]); // ıslaklık (şadırvan çevresi), yosun (duvar dibi)
 }
 
 function sardunya(g, x, y, z, r, n, rnd, renk) {
@@ -115,6 +113,8 @@ function sadirvanSabit(g) {
     const A = uc(2.1, i), B = uc(2.1, i + 1), C = uc(1.1, i + 1), E = uc(1.1, i), F = uc(0.1, i + 1), G = uc(0.1, i);
     const r = i % 2 ? KURSUN : ton(KURSUN, 1.06);
     g.add(boya(catiYuzu(P, [A[0], 2.22, A[1]], [B[0], 2.22, B[1]], [C[0], 2.5, C[1]], [E[0], 2.5, E[1]], 1, 0.05), r), boya(catiYuzu(P, [E[0], 2.5, E[1]], [C[0], 2.5, C[1]], [F[0], 3.0, F[1]], [G[0], 3.0, G[1]], 1, 0.05), r));
+    // saçak altı: ahşap kaplama
+    const alt = (p, y) => [p[0] * 0.985, y - 0.03, p[1] * 0.985]; g.add(boya(catiYuzu(P, alt(A, 2.22), alt(B, 2.22), alt(C, 2.5), alt(E, 2.5), 1, 0.012), 0xa9773f), boya(catiYuzu(P, alt(E, 2.5), alt(C, 2.5), alt(F, 3.0), alt(G, 3.0), 1, 0.012), 0xa9773f));
     g.add(cubuk(0x76838c, [A[0], 2.28, A[1]], [E[0], 2.56, E[1]], 0.03, 5), cubuk(0x76838c, [E[0], 2.56, E[1]], [G[0], 3.05, G[1]], 0.03, 5), cubuk(0xa87443, [A[0], 2.23, A[1]], [B[0], 2.23, B[1]], 0.045, 4));
   }
   g.add(parlat(Y(0xd0a840, 0, 3.12, 0, 0.09, 10)), parlat(S(0xd0a840, 0, 3.24, 0, 0.015, 0.03, 0.18, 6)), parlat(Y(0xd0a840, 0, 3.34, 0, 0.045, 8)));

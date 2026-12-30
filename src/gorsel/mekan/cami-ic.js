@@ -1,6 +1,7 @@
 // Cami içi: halı, çini, kubbe içi, mihrap, minber, kürsü, rahleler, avize, ışık.
 import * as THREE from 'three';
 import { ENGEL, RAHLELER, CAMI_YUKSEK as H, CAMI_KAPI } from '../../sim/harita.js';
+import { ruzgar, gurultuDoku } from './malzeme.js';
 import { zar, K, S, Y, yatay, kemer, kalip, uvOtur, uvOlcek, uvDunya, yuzey } from './cami-doku.js';
 
 const TAU = Math.PI * 2, e = ad => { const k = ENGEL.find(n => n.ad === ad); return { ...k, x: (k.x0 + k.x1) / 2, z: (k.z0 + k.z1) / 2, gx: k.x1 - k.x0, gz: k.z1 - k.z0 }; };
@@ -18,7 +19,7 @@ export function icYap(T, M, { yer, C, MZ, R }) {
   const kemerY = u => H - 1.75 * (1 - Math.sqrt(Math.max(0, 1 - u * u)));
   const kare = a => { const c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(s)); return [c * k, s * k]; };
   const gecis = (a, v) => { const [cx, cz] = kare(a), u = Math.min(Math.abs(cx), Math.abs(cz)), y0 = kemerY(u); return [cx * 7 * (1 - v) + Math.cos(a) * R * v, y0 + (H - y0) * Math.sin(v * TAU / 4), MZ + cz * 6.9 * (1 - v) + Math.sin(a) * R * v]; };
-  T.ekle(yuzey((u, v) => gecis(u * TAU, v), 96, 6, [0, 2, MZ]), new THREE.MeshStandardMaterial({ color: C.siva, roughness: .9, emissive: 0xf2e6cf, emissiveIntensity: .28 })); // aşağı baktığı için halıdan yansıyan ışık payı
+  T.ekle(yuzey((u, v) => gecis(u * TAU, v), 96, 6, [0, 2, MZ]), M.sivaIc);
   const serit = (d0, d1, renk, o) => { for (let k = 0; k < 4; k++) r(yuzey((u, v) => { const x = u * 2 - 1, y = kemerY(x) - d0 - (d1 - d0) * v; return [x * (k % 2 ? 6.9 : 7), y, o]; }, 40, 1, [0, 3, 5]), renk, yer(k % 2 ? (k === 1 ? -7 : 7) : 0, 0, k % 2 ? MZ : k ? -10.2 : -24, k * TAU / 4)); };
   serit(.0, .1, 0x1d4f9c, .02); serit(.1, .3, 0xf3dfae, .016); serit(.3, .36, 0xc8402f, .02);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = yer(sx * 5.62, 5.02, MZ + sz * 5.52, Math.atan2(-sx, -sz), .5); r(S(0, 0, 0, .72, .72, .06, 28).rotateX(TAU / 4), C.altin, m); p(new THREE.CircleGeometry(.68, 32).translate(0, 0, .035), M.madalyon, m); }
@@ -102,11 +103,26 @@ export function icYap(T, M, { yer, C, MZ, R }) {
     r(S(0, 8.75, az, .014, .014, 4.75, 5), 0x6b5426); r(new THREE.SphereGeometry(.13, 10, 8).translate(0, 6.4, az), C.altin);
   }
 
-  // --- renkli cam lekeleri: +X pencerelerinden halıya
-  for (const v of [-4.6, -1.5, 1.6, 4.7]) { const f = (y, d) => [7 - y * .95, .02, MZ + v + d * .55 - (y - 1.9) * .35 - .3]; p(yuzey((a, b) => f(1.7 + b * 2.7, a * 2 - 1), 1, 1, [0, 5, MZ], (_, a, b) => [a, b]), M.leke); }
+  // --- renkli cam lekeleri ve ışık hüzmeleri: +X pencerelerinden, içeriye uzansın diye güneşten biraz yatık
+  const GX = .92, GZ = .44, hp = [], hu = [], PZ = [-4.6, -1.5, 1.6, 4.7];
+  for (const v of PZ) {
+    const f = (y, d) => [7 - y * GX, .02, MZ + v + d * .72 - y * GZ]; p(yuzey((a, b) => f(1.7 + b * 2.9, a * 2 - 1), 1, 1, [0, 5, MZ], (_, a, b) => [a, b]), M.leke);
+    // hüzme: camdan yere inen, birbirini kesen yumuşak perdeler
+    const uc = (y, d) => { const a = [7, y, MZ + v + d]; return [a, [7 - y * GX, 0, a[2] - y * GZ]]; };
+    for (let i = 0; i < 5; i++) { const t = (i + .5) / 5; for (const [A, B] of [[uc(1.9 + 2 * t, -.7), uc(1.9 + 2 * t, .7)], [uc(1.9, -.7 + 1.4 * t), uc(4, -.7 + 1.4 * t)]]) { const [a0, a1] = A, [b0, b1] = B; hp.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0); hu.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); } }
+  }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setAttribute('uv', new THREE.Float32BufferAttribute(hu, 2));
+  const huzme = new THREE.Mesh(hg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: ruzgar, g: gurultuDoku }, vertexShader: 'varying vec2 u; varying vec3 w; varying float uz; void main() { u = uv; w = position; vec4 m = modelViewMatrix * vec4(position, 1.); uz = -m.z; gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'varying vec2 u; varying vec3 w; varying float uz; uniform float t; uniform sampler2D g; void main() { vec3 fn = normalize(cross(dFdx(w), dFdy(w))), bk = normalize(w - cameraPosition); float k = sin(u.x * 3.1416); k *= k * smoothstep(0., .06, u.y) * (1. - u.y * .72) * smoothstep(1., .9, u.y); float n = texture2D(g, vec2(w.x + w.z, w.y) * .11 + vec2(t * .007, -t * .004)).r * texture2D(g, w.zy * .07 - t * .005).g * 3.; gl_FragColor = vec4(vec3(1., .86, .62) * k * n * .12 * smoothstep(.6, 3.5, uz) * smoothstep(.02, .45, abs(dot(fn, bk))), 1.); }' }));
+  huzme.renderOrder = 5; huzme.userData.pisme = false;
+  // toz zerreleri: hüzmelerin içinde parlar
+  const tz = zar(77), N = 420, tk = new Float32Array(N * 3), th = new Float32Array(N); for (let i = 0; i < N; i++) { const y = tz() * 3.9, k = tz(), v = PZ[Math.floor(tz() * 4)], y0 = y + (1 - y / 3.9) * tz() * 3.9; tk.set([7 - Math.max(0, y0 - y) * GX - k * .2, y, MZ + v + (tz() - .5) * 1.7 - Math.max(0, y0 - y) * GZ], i * 3); th[i] = tz(); }
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tk, 3)); tg.setAttribute('h', new THREE.BufferAttribute(th, 1));
+  const toz = new THREE.Points(tg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: ruzgar }, vertexShader: 'attribute float h; uniform float t; varying float p; void main() { vec3 q = position + vec3(sin(t * .13 + h * 40.), sin(t * .09 + h * 70.), cos(t * .11 + h * 55.)) * .22; vec4 m = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(9. / -m.z, 1., 5.); p = (.35 + .65 * sin(t * (.6 + h) + h * 60.)) * smoothstep(.3, 1.2, -m.z); }', fragmentShader: 'varying float p; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .88, .66) * smoothstep(.5, .1, d) * max(p, 0.) * .5, 1.); }' }));
+  toz.userData.pisme = false; toz.frustumCulled = false;
 
   // --- ışık: gölgesiz, sıcak (avize + son cemaat yeri feneri)
-  const i1 = new THREE.PointLight(0xffe2b8, 52, 16, 1.5), i2 = new THREE.PointLight(0xffdfb0, 13, 9, 1.4); i1.position.set(0, 4.6, MZ); i2.position.set(0, 3.3, -8);
+  const i1 = new THREE.PointLight(0xffd9a6, 26, 16, 1.4), i2 = new THREE.PointLight(0xffdfb0, 13, 9, 1.4); i1.position.set(0, 4.6, MZ); i2.position.set(0, 3.3, -8);
   const sn = T.r(K(0, .1, 0, .01, .3, .008), 0xd8432f, false); sn.removeFromParent(); sn.position.set(0, sy, sz - .076);
-  return { ekler: [i1, i2, sn], guncelle(dt, t) { i1.intensity = 52 + Math.sin(t * 2.1) * .5 + Math.sin(t * 5.3) * .3; sn.rotation.z = Math.floor(t) / 60 * TAU; } };
+  return { ekler: [i1, i2, sn, huzme, toz], guncelle(dt, t) { i1.intensity = 26 + Math.sin(t * 2.1) * .5 + Math.sin(t * 5.3) * .3; sn.rotation.z = Math.floor(t) / 60 * TAU; } };
 }

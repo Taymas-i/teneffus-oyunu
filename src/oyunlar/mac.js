@@ -116,6 +116,12 @@ function vurusIsle(d, dt) {
     d.olaylar.push({ tur: v.tur, kim: v.i, guc: v.guc ?? .4, fal: t.fal, x: t.x, z: t.z });
   }
 }
+/** Doldurulan şutun yolu (sapmasız): ekrandaki noktalı iz için [x, y, z] listesi */
+export function sutYolu(d, i, g, adet = 11, sn = .55) {
+  const u = d.guc[i], c = d.cocuklar[i]; if (!(u > 0) || topaUzak(d, c) > ERIM + .5) return []; const f = d.faz === 'penalti' ? 0 : -(g.yonX * Math.cos(g.bakis) - g.yonZ * Math.sin(g.bakis)); let fal, h, vy; if (g.comel) { h = 4.5 + u * 5; vy = 4 + u * 2.6; fal = f * 1.2; } else { h = 8 + u * 9.5; vy = .5 + u ** 2 * 5; fal = f * (.8 + u * 1.5); }
+  const a = g.bakis + fal * .11, p = { x: d.top.x, y: d.top.y, z: d.top.z }, l = []; let vx = Math.sin(a) * h, vz = Math.cos(a) * h; const dt = sn / adet / 3;
+  for (let k = 1; k <= adet * 3; k++) { const q = fal * .52 * dt, x = vx; vx += -vz * q; vz += x * q; vy -= 8.4 * dt; p.x += vx * dt; p.z += vz * dt; p.y = Math.max(TOP_R, p.y + vy * dt); if (k % 3 === 0) l.push([p.x, p.y, p.z]); } return l;
+}
 /** E: rakipte top varsa ayak uzat; depardaysan kay; kendi kalende topa uzan */
 function mudahale(d, i, c, g) {
   const t = d.top, kx = kaleX(1 - takim(i)), kaleci = Math.abs(c.x - kx) < 3 && Math.abs(c.z - S.z) < 3.2 && d.sahip < 0 && Math.hypot(t.vx, t.vz) > 3 || d.faz === 'penalti';

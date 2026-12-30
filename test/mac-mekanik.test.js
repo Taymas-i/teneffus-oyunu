@@ -20,3 +20,7 @@ test('kayarak müdahale topu alır, ıskalayan yerde kalır', () => {
   const b = sahne(-7); b.d.sahip = -1; b.d.top.z += 4; oyna(b.d, i => ({ yonX: 1, kos: true, etkilesim: i === 40 }), 1.4); assert.equal(b.c.anim?.ad, 'kay'); assert.ok(Math.hypot(b.c.vx, b.c.vz) < .5);
 });
 test('çalım yana kaçırır ve topu korur', () => { const { d, c } = sahne(-4); const z = c.z; oyna(d, i => ({ yonX: i < 20 ? 1 : 0, yonZ: i < 20 ? 0 : 1, comel: i === 25 }), .9); assert.ok(c.z > z + .8); assert.equal(d.sahip, 0); });
+test('noktalı iz topun gerçek yolunu gösterir', () => {
+  const { d } = sahne(-3), g = { ...bosGirdi(), bakis: DOGU, yonZ: .7, eylem: true }; oyna(d, g, .4); const yol = mac.sutYolu(d, 0, g); assert.equal(yol.length, 11); const bas = { ...d.top }; oyna(d, { yonZ: .7 }, .14);
+  let en = 9; oyna(d, {}, .6, () => { en = Math.min(en, Math.hypot(d.top.x - yol[10][0], d.top.z - yol[10][2])); }); assert.ok(en < .9, 'sapma ' + en + ' ' + bas.x);
+});

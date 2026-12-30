@@ -47,9 +47,12 @@ Menüden mini oyun seçmek yerine avluda yürüyerek katılmak, duygunun yarıs�
 - Bakkalın camına veya dedenin bankına top gelirse tepki verirler.
 
 ### Hoca Geliyor! [Ö] (cami içi, 1-4 kişi)
-- Hoca kısa süre dışarı çıkar. Çocuklar halının desenlerinde oynar: sadece kırmızıya basılır.
-- Ayak sesi duyulunca rahlene dön ve otur.
-- Ayakta yakalanan çocuk o turu kaybeder. Son kalan kazanır.
+- Hoca kısa süre dışarı çıkar. Renkli camların ışığı halıya motif motif düşer: kırmızı lale,
+  mavi yıldız, sarı güneş, yeşil yaprak.
+- Söylenen renge koşulur. Her ışığa bir çocuk sığar, yer hep bir eksiktir.
+- Ayak sesi duyulunca kendi minderine dönüp oturulur. Bazen gelen hoca değil kedidir.
+- Işık bulamayan ya da ayakta kalan bir hak kaybeder (3 hak). Son kalan ya da en çok tur dayanan kazanır.
+- Çorapla halıda kayılır. Mihrap ve minber oyun alanının dışındadır. Hoca kızmaz, gülümseyerek uyarır.
 
 ### Saklambaç: "Çanak Çömlek Patladı!" [K: saklambaç, Ö: bu mekanik] (iç + dış avlu, 1-4 kişi)
 Gerçek sokak kuralından geliyor: ebe yanlış isim söylerse "çanak çömlek patladı!"
@@ -57,9 +60,9 @@ denir ve ebe baştan sayar. Yani mesele görünmemek değil, **tanınmamak**.
 
 - Ebe şadırvanın sütununda gözünü kapatıp sayar.
 - Saklananlar sayım sırasında kılık karıştırır: askıdan ve ayakkabılıktan başkasının
-  takkesini, yeleğini, terliğini giyer. Arkadaşıyla da değiş tokuş yapabilir.
+  yeleğini, şapkasını, terliğini giyer. Arkadaşıyla da değiş tokuş yapabilir.
 - Şaşırtmaca kurulabilir: perdenin altından görünen boş terlik, duvarın üstünde
-  duran takke, çalının arkasına asılmış yelek.
+  duran şapka, çalının arkasına asılmış yelek.
 - Avluda başka çocuklar da vardır. Aralarına oturup onlardan biri gibi davranabilirsin.
 - Ebe birini görünce ismini seçip bağırır:
   - Doğruysa ikisi de sütuna koşar. Önce dokunan "sobe!" der.
@@ -120,7 +123,8 @@ Tek ve bütün bir model. Arkadan kamera olduğu için içeriden de gezilecek ay
 - İçeride tavan yüksek ve sütun az olmalı, yoksa kamera duvara takılır.
 
 ## 6. Karakterler
-- 4 çocuk: renk ve siluetle hemen ayrılır (takke, örtü, kıvırcık saç, gözlük)
+- 4 çocuk: renk ve siluetle hemen ayrılır (saç biçimi, örtü, gözlük, boy)
+- [K] Takke çok az: çocukların çoğu başı açık, sadece Ömer takkeli. Karakterler ayrıntılı, hareketler akıcı olmalı.
 - Botların huyu olur: biri hep şut çeker, biri mızıkçıdır, biri çok iyi misket atar
 - Hoca: babacan. Kızınca kaşını kaldırır, bazen cebinden şeker verir, bazen topa bir kere vurur.
 - Yan karakterler: kedi, dede, bakkal
