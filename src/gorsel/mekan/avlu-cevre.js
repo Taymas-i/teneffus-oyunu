@@ -54,7 +54,7 @@ export function cevreSabit(g) {
   for (const e of evler) ev(g, rnd, e);
   camasir(g, [-21, 11], [-21, 15], rnd); camasir(g, [-7.5, 37], [-3.2, 38], rnd); camasir(g, [20.6, 21.5], [20.6, 26], rnd); camasir(g, [5, 38], [8, 37.5], rnd);
   // elektrik direkleri
-  const dr = [[-30, 34.6], [-10, 34.6], [10, 34.6], [30, 34.6]]; dr.forEach(([x, z], i) => { g.add(cubuk(0x7a6248, [x, 0, z], [x, 7.2, z], 0.13, 6, 0.09), K(0x6d553d, x, 6.7, z, 0.12, 0.12, 1.5)); if (i) for (const d of [-0.6, 0.6]) { const [a] = dr[i - 1]; for (let k = 0; k < 8; k++) { const y = u => 6.8 - 3.2 * u * (1 - u); g.add(cubuk(0x3a3a3a, [a + 20 * k / 8, y(k / 8), z + d], [a + 20 * (k + 1) / 8, y((k + 1) / 8), z + d], 0.018, 3)); } } });
+  const dr = [[-30, 34.6], [-10, 34.6], [10, 34.6], [30, 34.6]]; dr.forEach(([x, z], i) => { g.add(cubuk(0x7a6248, [x, 0, z], [x, 7.2, z], 0.13, 6, 0.09), ...[6.85, 6.35].map(h => K(0xe9e4d6, x, h, z + 0.17, 0.11, 0.16, 0.13))); /* çapraz kol yok: uzaktan haça benziyordu */ if (i) for (const d of [6.85, 6.35]) { const [a] = dr[i - 1]; for (let k = 0; k < 8; k++) { const y = u => d - 3.2 * u * (1 - u); g.add(cubuk(0x3a3a3a, [a + 20 * k / 8, y(k / 8), z + 0.22], [a + 20 * (k + 1) / 8, y((k + 1) / 8), z + 0.22], 0.018, 3)); } } });
   // bahçe çitleri
   for (const [x0, z0, x1, z1] of [[-20.6, 23, -20.6, 26], [21, 9, 21, 12.5], [-4, 37, -4, 39]]) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.28); for (let i = 0; i <= n; i++) g.add(K(ton(0xd9c7a2, 0.9 + rnd() * 0.15), x0 + (x1 - x0) * i / n, 0.5, z0 + (z1 - z0) * i / n, 0.09, 1.0 + rnd() * 0.1, 0.09)); }
   // kavaklar ve meyve ağaçları

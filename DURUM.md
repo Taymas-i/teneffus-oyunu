@@ -2,10 +2,9 @@
 
 Son güncelleme: 2026-12-31
 
-**Şu an:** Dört oyun oynanıyor (misket, maç, saklambaç, Hoca Geliyor!). Yeni görüntü, iskeletli karakterler ve yeni sesler bağlı. Denetçi agent oynadı, 30 bulgudan oyun ve arayüz tarafındakiler düzeltildi.
+**Şu an:** Dört oyun oynanıyor (misket, maç, saklambaç, Hoca Geliyor!). Yeni görüntü, iskeletli karakterler ve yeni sesler bağlı. Denetçi agent oynadı, bulguları düzeltildi.
 
 ## Sıradaki iş
-- [ ] Karakter kusurları (agent çalışıyor, `src/gorsel/karakter/`): yelek askısı, çömelince omuz, kaymadan kalkış, ayak kayması
 - [ ] Kullanıcı oynasın: his, zorluk ve sesler hakkında görüşünü al
 - [ ] Aşama 8: online 2-4 kişi (ayrıca planlanacak)
 
@@ -29,7 +28,7 @@ Son güncelleme: 2026-12-31
 - Bot maçlarında tartışma ve penaltı seyrek; topu duvardan ancak oyuncu aşırıyor.
 - Fare kilidi otomatik denenemedi, elle bakılmalı: Esc sonrası ilk tık fareyi yakalar, şut sayılmaz.
 - Köşede kamera dikleşiyor (kabul edildi).
-- Bazı çocuklarda koşarken hafif ayak kayması var (id 0 deparda en belirgin).
+- Kaymayı kesmek için adımlar sıklaştı (yürüme 3,7, koşu 4,2 adım/sn); canlı izleyen biri nasıl durduğunu söylemeli.
 
 ## Günlük
 - 2026-12-30: Tasarım planı, saklambaç fikri, çalışma düzeni ve agent planı yazıldı.
@@ -37,3 +36,4 @@ Son güncelleme: 2026-12-31
 - 2026-12-30: Depo herkese açıldı. Kullanıcı kaliteyi ve mekanikleri yetersiz buldu; mekanikler baştan yazıldı, `araclar/oyna.js` eklendi.
 - 2026-12-31: Yeni görüntü, karakterler, sesler, Hoca Geliyor!, köşe kamerası, şut izi, izleyici kamerası, ayarlar ve "Hemen oyna" eklendi.
 - 2026-12-31: Denetçi bulguları düzeltildi: sobe ve cami açıkları, sahaya giren çocuklar, 60 Hz üstünde akıcı hareket, maç kamerası, tartışma çubuğu, miskette hızlandırma, elde misket ve meybuz. Dört oyun gerçek zamanlı bitirildi, konsol temiz.
+- 2026-12-31: Karakter kusurları giderildi (askı, örtü, kaymadan kalkış, ayak kayması: yürüme 0,49'dan 0,16, koşu 1,27'den 0,19 m/sn). Haça benzeyen elektrik direği değiştirildi. İsim etiketleri kamerayla aynı karede yerleşiyor.

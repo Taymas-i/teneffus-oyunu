@@ -2,7 +2,7 @@
 // Önce yukle.js içindeki karakterHazir beklenmeli.
 import * as THREE from 'three';
 import { COCUKLAR, asilKilik } from '../../sozlesme.js';
-import { BAG_KOL, NO } from './rig.js';
+import { BAG_KOL, KEMIK, NO } from './rig.js';
 import { yumusak, deriliMesh, iskeletYap, kumasMal, onbellek, parca, parcaGeo, tenMal, ton } from './model.js';
 import { MASKE, Oynatici, kameraIzle } from './hareket.js';
 import { Yuz } from './yuz.js';
@@ -28,10 +28,18 @@ function yuzBuk(geo, id, kiz, M, kay = [0, 0, 0], morf) {
 }
 const EK = [['dikis_p', 'paca'], ['dikis_t'], ['kargo', 'dikis_p'], ['paca', 'yaka_p', 'dugmeler'], ['kargo', 'dikis_p'], [], ['serit'], ['dikis_t'], ['dikis_p', 'yaka_p', 'dugmeler'], []], ORTU = [, 1, , , , 0, , 2, , 1], CIL = [3, 9];
 
-/** Yelek giyiliyken altında kalan tişört içeri çekilir: hareket ederken yelekten taşmaz */
+/** Köşenin kemik ağırlıklarını w'ye doğru k kadar çeker, en büyük dördünü tutar */
+function bagla(geo, i, w, k) { if (!w || k <= 0) return; const si = geo.attributes.skinIndex.array, sw = geo.attributes.skinWeight.array, t = w.map(v => v * k); for (let b = 0; b < 4; b++) t[si[i * 4 + b]] += sw[i * 4 + b] / 255 * (1 - k); const s = [...t].map((v, b) => [v, b]).sort((a, b) => b[0] - a[0]).slice(0, 4), top = s.reduce((a, b) => a + b[0], 0); let kal = 255; for (let b = 3; b >= 0; b--) { const v = b ? Math.round(s[b][0] / top * 255) : kal; sw[i * 4 + b] = v; kal -= v; si[i * 4 + b] = s[b][1]; } }
+/** Yeleğin örttüğü üst giysi köşeleri: her köşe için yeleğe uzaklık ve yakın yelek köşelerinin kemik ağırlıkları */
+const ortulen = kiz => onbellek('ortulen' + kiz, () => {
+  const a = parca(kiz ? 'tunik' : 'tisort'), y = parca(kiz ? 'yelek_k' : 'yelek_e'), D = new Float32Array(a.nv), W = []; for (let i = 0; i < a.nv; i++) { const X = a.pos[i * 3], Y = a.pos[i * 3 + 1], Z = a.pos[i * 3 + 2], e = [9, 9, 9], n = [0, 0, 0];
+    for (let j = 0; j < y.nv; j++) { const d = (y.pos[j * 3] - X) ** 2 + (y.pos[j * 3 + 1] - Y) ** 2 + (y.pos[j * 3 + 2] - Z) ** 2; if (d < e[2]) { let k = 2; while (k && d < e[k - 1]) { e[k] = e[k - 1]; n[k] = n[k - 1]; k--; } e[k] = d; n[k] = j; } }
+    D[i] = Math.sqrt(e[0]); const w = W[i] = D[i] < .06 ? new Float32Array(KEMIK.length) : null; if (!w) continue; let t = 0; for (let k = 0; k < 3; k++) { const q = 1 / (e[k] + 1e-5); t += q; for (let b = 0; b < 4; b++) w[y.si[n[k] * 4 + b]] += q * y.sw[n[k] * 4 + b] / 255; } for (let b = 0; b < w.length; b++) w[b] /= t; } return { D, W };
+});
+/** Yelek giyiliyken altında kalan tişört içeri çekilir ve yelekle aynı kemiklere bağlanır: hiçbir pozda yelekten taşmaz */
 function icCek(geo, S, kiz) {
   const p = geo.attributes.position, n = geo.attributes.normal, bas = p.count, c = Math.cos(BAG_KOL), s = Math.sin(BAG_KOL), alt = kiz ? .515 : .528; let ust = 0; for (const a of [kiz ? 'tunik' : 'tisort']) ust += parca(a).nv;
-  for (let i = 0; i < Math.min(ust, bas); i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), X = Math.abs(x), a = (X - S[0]) * c - (y - S[1]) * s, u = (X - S[0]) * s + (y - S[1]) * c, kol = a > 0 && Math.abs(u) < .075 ? yumusak(.012, -.004, a) : 1, on = z > -.02 ? yumusak(.036, .05, X - .23 * Math.max(0, y - .8)) : 1, k = .0145 * kol * on * yumusak(alt, alt + .03, y) * yumusak(.93, .9, y) * yumusak(.115, .1, X * yumusak(.86, .9, y)); if (k > 0) p.setXYZ(i, x - n.getX(i) * k, y - n.getY(i) * k, z - n.getZ(i) * k); } return geo;
+  for (let i = 0; i < Math.min(ust, bas); i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), X = Math.abs(x), a = (X - S[0]) * c - (y - S[1]) * s, u = (X - S[0]) * s + (y - S[1]) * c, kol = a > 0 && Math.abs(u) < .075 ? yumusak(.012, -.004, a) : 1, on = z > -.02 ? yumusak(.036, .05, X - .23 * Math.max(0, y - .8)) : 1, k = .0145 * kol * on * yumusak(alt, alt + .03, y) * yumusak(.93, .9, y) * yumusak(.115, .1, X * yumusak(.86, .9, y)), o = ortulen(kiz), ks = Math.max(k, .009 * yumusak(.024, .012, o.D[i]) * yumusak(.84, .87, y)); bagla(geo, i, o.W[i], yumusak(.05, .014, o.D[i])); if (ks > 0) p.setXYZ(i, x - n.getX(i) * ks, y - n.getY(i) * ks, z - n.getZ(i) * ks); } return geo;
 }
 
 export const POZLAR = { otur: { klip: 'otur' }, say: { klip: 'say' }, nisan: { klip: 'nisan' }, sevin: { klip: 'sevin', cesit: ['sevin', 'sevin2', 'sevin3'] }, uzul: { klip: 'uzul', cesit: ['uzul', 'uzul2', 'uzul3'] }, el: { klip: 'el', maske: MASKE.SAGKOL } };

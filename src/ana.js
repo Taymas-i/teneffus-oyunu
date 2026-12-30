@@ -125,7 +125,7 @@ function ciz(dt) {
     const cz = mk && o.faz === 'cizgi', yuv = mk && (cz ? o.cizgi[BEN].top : o.faz !== 'bitti' && !(o.faz === 'nisan' && o.sira === BEN)), mz = NOKTA.misket.z + (cz ? .7 : 0); yakinCekim += ((yuv ? 1 : 0) - yakinCekim) * (dene ? 1 : 1 - Math.exp(-dt * 4)); if (mk && yakinCekim > .01) { const a = cz ? .7 : o.aci[o.sira] + .8, h = new THREE.Vector3(NOKTA.misket.x + Math.sin(a) * 2, o.faz === 'nisan' ? 1.45 : 1.05, mz + Math.cos(a) * 2), q = kam.k.quaternion.clone(); kam.k.position.lerp(h, yakinCekim); kam.k.lookAt(NOKTA.misket.x, .1, mz); kam.k.quaternion.slerp(q, 1 - yakinCekim); }
     cocukG[BEN].grup.visible = !kam.yakin;
   }
-  const e = basladi && !durdu && !ui.ekranAcik ? etkilesimBul(w) : null; ui.guncelle(dt, w, BEN, cs, izdus, e?.yazi, { basladi, isimler, yonOku, izle: izliyor(), tikla: basladi && !durdu && girdi.acik && girdi.kilitOldu && !girdi.kilitli }); grafik.ciz(sahne, kam.k, dt);
+  kam.k.updateMatrixWorld(); /* etiketler bu karenin kamerasıyla yerleşsin */ const e = basladi && !durdu && !ui.ekranAcik ? etkilesimBul(w) : null; ui.guncelle(dt, w, BEN, cs, izdus, e?.yazi, { basladi, isimler, yonOku, izle: izliyor(), tikla: basladi && !durdu && girdi.acik && girdi.kilitOldu && !girdi.kilitli }); grafik.ciz(sahne, kam.k, dt);
 }
 let yakinCekim = 0, sonGirdi = null, donus = false, izledi = false, donYaw = null;
 /** Oyundan elenen oyuncu kalanı izler */
