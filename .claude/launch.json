@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [{ "name": "oyun", "runtimeExecutable": "node", "runtimeArgs": ["sunucu.js"], "port": 5173 }] }

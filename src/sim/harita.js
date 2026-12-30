@@ -16,7 +16,7 @@ export const DIS_DUVAR = 1.7;      // dış avlu duvarı
 export const NOKTA = {
   sadirvan: { x: 0, z: 0, r: 1.7 },
   misket:   { x: 3.9, z: 3.6, r: 1.0 },      // tebeşir daire
-  saha:     { x: 3, z: 20, yariBoy: 9, yariEn: 6, kaleYari: 1.3 }, // uzun eksen X, kaleler x=-6 ve x=12
+  saha:     { x: 3, z: 20, yariBoy: 9, yariEn: 6, kaleYari: 1.7 }, // uzun eksen X, kaleler x=-6 ve x=12
   cinar:    { x: -10, z: 13.5, r: 0.7 },
   bakkal:   { x: 13.6, z: 10.2 },
   sobe:     { x: 0, z: 2.05 },               // ebenin saydığı yer, şadırvanın +Z yüzü
@@ -35,6 +35,7 @@ export const ENGEL = [
   k('duvar', -9 - D, -CAMI_KAPI, -10 - D / 2, -10 + D / 2, 6), k('duvar', CAMI_KAPI, 9 + D, -10 - D / 2, -10 + D / 2, 6),
   // cami içi
   k('mihrap', -1.3, 1.3, -24, -23.3, 4), k('minber', 3.6, 5, -24, -20.4, 3.2), k('kursu', -5.6, -4.4, -23.4, -22.2, 1.6),
+  k('dolap', -7, -6.7, -20.95, -19.35, 2), k('dolap', -7, -6.7, -14.75, -13.15, 2), d('samdan', -1.62, -23.6, 0.18, 1.2), d('samdan', 1.62, -23.6, 0.18, 1.2),
   k('tahta', -3.4, -1.6, -20.6, -20.4, 1.9),
   ...RAHLELER.map(r => k('rahle', r.x - 0.35, r.x + 0.35, r.z - 0.2, r.z + 0.2, 0.45)),
   // iç avlu + son cemaat yeri dış duvarları
